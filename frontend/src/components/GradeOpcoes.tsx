@@ -1,6 +1,6 @@
 import { Hand } from "lucide-react";
 import type { Opcao } from "../contrato";
-import { visualOpcao } from "./IconeOpcao";
+import { ehEmoji, iconeConhecido, visualOpcao } from "./IconeOpcao";
 
 interface Props {
   opcoes: Opcao[];
@@ -18,7 +18,11 @@ export function GradeOpcoes({ opcoes, aoEscolher, aoLibras }: Props) {
           <div key={o.id} className="coluna-opcao">
             <button className="card btn-opcao" onClick={() => aoEscolher(o)}>
               <span className="bloco-icone" style={{ width: 76, height: 76, background: v.tint }}>
-                <v.Icone size={56} color={v.cor} strokeWidth={1.6} />
+                {!iconeConhecido(o.icone) && ehEmoji(o.icone) ? (
+                  <span className="emoji-opcao">{o.icone}</span>
+                ) : (
+                  <v.Icone size={56} color={v.cor} strokeWidth={1.6} />
+                )}
               </span>
               <span>{o.rotulo}</span>
             </button>

@@ -44,6 +44,14 @@ const MAPA: Record<string, Visual> = {
   preso: { Icone: DoorClosed, ...LARANJA },
 };
 
+export function iconeConhecido(chave: string) {
+  return chave in MAPA;
+}
+
+export function ehEmoji(chave: string) {
+  return /\p{Extended_Pictographic}/u.test(chave);
+}
+
 export function visualOpcao(chave: string): Visual {
   return MAPA[chave] ?? { Icone: HelpCircle, ...CINZA };
 }

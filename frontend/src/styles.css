@@ -550,3 +550,5 @@ a.btn-secundario { color: var(--text); text-decoration: none; }
 .ligando-compacto .circulo-interno { width: 102px; height: 102px; }
 .ligando-compacto .circulo-interno svg { width: 62px; height: 62px; }
 .ligando-compacto .titulo { font-size: 26px; }
+
+.emoji-opcao { font-size: 48px; line-height: 1; }
