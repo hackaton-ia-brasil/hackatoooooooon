@@ -1,0 +1,310 @@
+"""Teste do fluxo completo: caso -> ligar -> WebSocket -> tool -> resposta."""
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import config
+from app.main import app
+from app.routes.tools import NAO_ENTENDEU, SEM_RESPOSTA
+
+CASO = {
+    "tipo": "policia",
+    "num_pessoas": 2,
+    "endereco": "Praça da Sé, São Paulo - SP",
+    "complemento": "perto da escadaria",
+    "referencia": "em frente à catedral",
+}
+NUMERO_TESTE = "+5511999999999"
+
+
+@pytest.fixture(autouse=True)
+def numero_de_teste(monkeypatch):
+    monkeypatch.setattr(config, "NUMERO_CENTRAL_TESTE", NUMERO_TESTE)
+
+
+@pytest.fixture(autouse=True)
+def sem_chaves_reais(monkeypatch):
+    """Testes NUNCA ligam de verdade, mesmo com chaves no .env (modo stub)."""
+    monkeypatch.setattr(config, "ELEVENLABS_API_KEY", "")
+    monkeypatch.setattr(config, "ELEVENLABS_AGENT_ID", "")
+    monkeypatch.setattr(config, "ELEVENLABS_PHONE_NUMBER_ID", "")
+
+
+@pytest.fixture
+def client():
+    # "with" garante que HTTP e WebSocket rodam no MESMO event loop
+    # (senão o Future criado na tool não seria visto pelo WebSocket).
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.fixture
+def em_paralelo():
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        yield executor
+
+
+def criar_e_ligar(client) -> str:
+    r = client.post("/casos", json=CASO)
+    assert r.status_code == 200
+    caso = r.json()
+    assert caso["estado"] == "montado"
+
+    r = client.post(f"/casos/{caso['id']}/ligar")
+    assert r.status_code == 200
+    corpo = r.json()["seria_enviado"]
+    assert corpo["to_number"] == NUMERO_TESTE
+    assert corpo["conversation_initiation_client_data"]["dynamic_variables"] == {
+        "caso_id": caso["id"],
+        "tipo": "policia",
+        "servico": "ajuda da polícia",
+        "num_pessoas": 2,
+        "endereco": "Praça da Sé, São Paulo - SP",
+        "complemento": "perto da escadaria",
+        "referencia": "em frente à catedral",
+        "lat": "",
+        "lon": "",
+        "triagem": "",
+    }
+    return caso["id"]
+
+
+def perguntar(client, caso_id, pergunta):
+    return client.post("/tools/perguntar_pessoa", json={"caso_id": caso_id, "pergunta": pergunta})
+
+
+def test_fluxo_completo(client, em_paralelo):
+    caso_id = criar_e_ligar(client)
+
+    with client.websocket_connect(f"/ws/{caso_id}") as ws:
+        assert ws.receive_json() == {"tipo": "estado", "estado": "ligando"}
+
+        # Agente chama a tool em paralelo (ela fica esperando a vítima)
+        chamada = em_paralelo.submit(perguntar, client, caso_id, "o cara tá armado?")
+
+        msg = ws.receive_json()
+        assert msg["tipo"] == "pergunta"
+        assert msg["pergunta_original"] == "o cara tá armado?"
+        assert msg["permite_texto_livre"] is True
+        assert all({"id", "icone", "rotulo"} <= set(o) for o in msg["opcoes"])
+
+        # Vítima toca na primeira opção
+        opcao = msg["opcoes"][0]
+        ws.send_json({"tipo": "opcao", "id": opcao["id"]})
+
+        r = chamada.result(timeout=5)
+        assert r.status_code == 200
+        assert r.json() == {"resposta": opcao["rotulo"]}
+
+        # Central mudando o estado -> app recebe pelo WebSocket
+        r = client.post(f"/casos/{caso_id}/estado/socorro_confirmado")
+        assert r.status_code == 200
+        assert ws.receive_json() == {"tipo": "estado", "estado": "socorro_confirmado"}
+
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "socorro_confirmado"
+
+
+def test_timeout(client, em_paralelo, monkeypatch):
+    monkeypatch.setattr(config, "TIMEOUT_RESPOSTA_S", 0.3)
+    caso_id = criar_e_ligar(client)
+
+    with client.websocket_connect(f"/ws/{caso_id}") as ws:
+        ws.receive_json()  # estado inicial
+        chamada = em_paralelo.submit(perguntar, client, caso_id, "Alguém está ferido?")
+        assert ws.receive_json()["tipo"] == "pergunta"
+
+        # Vítima não responde...
+        assert chamada.result(timeout=5).json() == {"resposta": SEM_RESPOSTA}
+
+    # ...mas a ligação continua: uma pergunta sem resposta não muda o estado.
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "ligando"
+
+
+def test_nao_entendi(client, em_paralelo):
+    caso_id = criar_e_ligar(client)
+    with client.websocket_connect(f"/ws/{caso_id}") as ws:
+        ws.receive_json()
+        chamada = em_paralelo.submit(perguntar, client, caso_id, "Qual a cor da camisa dele?")
+        ws.receive_json()
+        ws.send_json({"tipo": "nao_entendi"})
+        assert chamada.result(timeout=5).json()["resposta"] == NAO_ENTENDEU
+
+
+def test_texto_livre_frase_reserva(client, em_paralelo, monkeypatch):
+    """Sem a função do Gustavo, a frase reserva repassa o texto sem prefixo."""
+    from app.services import ia
+    monkeypatch.setattr(ia, "_real_texto_para_frase", None)
+    caso_id = criar_e_ligar(client)
+    with client.websocket_connect(f"/ws/{caso_id}") as ws:
+        ws.receive_json()
+        chamada = em_paralelo.submit(perguntar, client, caso_id, "Qual a cor da camisa dele?")
+        ws.receive_json()
+        ws.send_json({"tipo": "texto", "texto": "camisa vermelha"})
+        resposta = chamada.result(timeout=5).json()["resposta"]
+        assert "camisa vermelha" in resposta
+        # sem prefixo: o agente já fala "Ela respondeu: ..."
+        assert "A pessoa escreveu" not in resposta
+
+
+def test_texto_livre_recebe_a_pergunta(client, em_paralelo, monkeypatch):
+    """texto_para_frase recebe a pergunta original (sujeito omitido na escrita em Libras)."""
+    from app.services import ia
+    recebido = {}
+
+    def falso(texto, caso, pergunta):
+        recebido["pergunta"] = pergunta
+        return "A vítima está respirando pouco."
+
+    monkeypatch.setattr(ia, "_real_texto_para_frase", falso)
+    caso_id = criar_e_ligar(client)
+    with client.websocket_connect(f"/ws/{caso_id}") as ws:
+        ws.receive_json()
+        chamada = em_paralelo.submit(perguntar, client, caso_id, "A vítima está respirando?")
+        ws.receive_json()
+        ws.send_json({"tipo": "texto", "texto": "respirar pouco"})
+        assert chamada.result(timeout=5).json()["resposta"] == "A vítima está respirando pouco."
+    assert recebido["pergunta"] == "A vítima está respirando?"
+
+
+def test_texto_livre_funcao_antiga_com_dois_argumentos(client, em_paralelo, monkeypatch):
+    from app.services import ia
+    monkeypatch.setattr(ia, "_real_texto_para_frase", lambda texto, caso: "Ele fugiu de carro.")
+    caso_id = criar_e_ligar(client)
+    with client.websocket_connect(f"/ws/{caso_id}") as ws:
+        ws.receive_json()
+        chamada = em_paralelo.submit(perguntar, client, caso_id, "Como ele fugiu?")
+        ws.receive_json()
+        ws.send_json({"tipo": "texto", "texto": "carro"})
+        assert chamada.result(timeout=5).json()["resposta"] == "Ele fugiu de carro."
+
+
+def test_sem_app_conectado(client):
+    caso_id = criar_e_ligar(client)
+    assert perguntar(client, caso_id, "Tem arma?").json() == {"resposta": SEM_RESPOSTA}
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "ligando"
+
+
+def test_caso_inexistente(client):
+    assert perguntar(client, "naoexiste", "Tem arma?").json() == {"resposta": SEM_RESPOSTA}
+    assert client.get("/casos/naoexiste").status_code == 404
+
+
+def test_estado_invalido(client):
+    caso_id = criar_e_ligar(client)
+    assert client.post(f"/casos/{caso_id}/estado/voando").status_code == 400
+
+
+@pytest.mark.parametrize("numero", ["190", "+55 192", "911", ""])
+def test_nunca_liga_para_emergencia(client, monkeypatch, numero):
+    monkeypatch.setattr(config, "NUMERO_CENTRAL_TESTE", numero)
+    caso_id = client.post("/casos", json=CASO).json()["id"]
+    assert client.post(f"/casos/{caso_id}/ligar").status_code == 403
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "montado"
+
+
+def test_agente_atualiza_estado(client):
+    caso_id = criar_e_ligar(client)
+    with client.websocket_connect(f"/ws/{caso_id}") as ws:
+        ws.receive_json()
+        r = client.post("/tools/atualizar_estado", json={"caso_id": caso_id, "estado": "atendeu"})
+        assert r.json() == {"ok": True}
+        assert ws.receive_json() == {"tipo": "estado", "estado": "atendeu"}
+
+    # "ligando" é do backend, não do agente
+    r = client.post("/tools/atualizar_estado", json={"caso_id": caso_id, "estado": "ligando"})
+    assert r.json()["ok"] is False
+    r = client.post("/tools/atualizar_estado", json={"caso_id": "naoexiste", "estado": "atendeu"})
+    assert r.json() == {"ok": False, "erro": "caso não encontrado"}
+
+
+def test_estado_so_anda_para_frente(client):
+    caso_id = criar_e_ligar(client)
+
+    def estado(e):
+        return client.post("/tools/atualizar_estado", json={"caso_id": caso_id, "estado": e}).json()
+
+    assert estado("atendeu") == {"ok": True}
+    assert estado("socorro_confirmado") == {"ok": True}
+    # depois de um estado final, nada volta atrás nem troca de final
+    assert estado("atendeu")["ignorado"]
+    assert estado("sem_confirmacao")["ignorado"]
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "socorro_confirmado"
+
+
+# ---------------------------------------------------------------------------
+# Ligação real (ElevenLabs simulada com um transporte falso do httpx)
+# ---------------------------------------------------------------------------
+@pytest.fixture
+def elevenlabs_falsa(monkeypatch):
+    """Liga o modo real com chaves falsas e troca a rede por uma resposta fixa."""
+    import httpx
+    from app.services import elevenlabs
+
+    monkeypatch.setattr(config, "ELEVENLABS_API_KEY", "chave-falsa")
+    monkeypatch.setattr(config, "ELEVENLABS_AGENT_ID", "agente-falso")
+    monkeypatch.setattr(config, "ELEVENLABS_PHONE_NUMBER_ID", "numero-falso")
+    pedidos = []
+    resposta = {"status": 200, "json": {"success": True, "message": "ok",
+                                        "conversation_id": "conv_123", "callSid": "CA123"}}
+
+    def responder(request):
+        pedidos.append(request)
+        return httpx.Response(resposta["status"], json=resposta["json"])
+
+    monkeypatch.setattr(elevenlabs, "_cliente",
+                        lambda: httpx.AsyncClient(transport=httpx.MockTransport(responder)))
+    return pedidos, resposta
+
+
+def test_ligacao_real(client, elevenlabs_falsa):
+    import json
+    pedidos, _ = elevenlabs_falsa
+    caso_id = client.post("/casos", json=CASO).json()["id"]
+
+    r = client.post(f"/casos/{caso_id}/ligar")
+    assert r.status_code == 200
+    assert r.json() == {"stub": False, "conversation_id": "conv_123", "call_sid": "CA123", "mensagem": "ok"}
+
+    (pedido,) = pedidos
+    assert str(pedido.url) == "https://api.elevenlabs.io/v1/convai/twilio/outbound-call"
+    assert pedido.headers["xi-api-key"] == "chave-falsa"
+    corpo = json.loads(pedido.content)
+    assert corpo["to_number"] == NUMERO_TESTE
+    assert corpo["conversation_initiation_client_data"]["dynamic_variables"]["caso_id"] == caso_id
+
+    caso = client.get(f"/casos/{caso_id}").json()
+    assert caso["estado"] == "ligando"
+    assert (caso["conversation_id"], caso["call_sid"]) == ("conv_123", "CA123")
+
+
+def test_ligacao_recusada(client, elevenlabs_falsa):
+    _, resposta = elevenlabs_falsa
+    resposta.update(status=422, json={"detail": "agent_id inválido"})
+    caso_id = client.post("/casos", json=CASO).json()["id"]
+
+    r = client.post(f"/casos/{caso_id}/ligar")
+    assert r.status_code == 502
+    assert "agent_id inválido" in r.json()["detail"]
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "montado"
+
+
+@pytest.mark.parametrize("numero", ["190", "+55 193", "112"])
+def test_modo_real_nunca_liga_para_emergencia(client, elevenlabs_falsa, monkeypatch, numero):
+    pedidos, _ = elevenlabs_falsa
+    monkeypatch.setattr(config, "NUMERO_CENTRAL_TESTE", numero)
+    caso_id = client.post("/casos", json=CASO).json()["id"]
+    assert client.post(f"/casos/{caso_id}/ligar").status_code == 403
+    assert pedidos == []  # nem chegou a falar com a ElevenLabs
+
+
+def test_ligar_duas_vezes_nao_faz_outra_ligacao(client, elevenlabs_falsa):
+    """Toque duplo no app: a segunda /ligar dá 409 e não disca de novo."""
+    pedidos, _ = elevenlabs_falsa
+    caso_id = client.post("/casos", json=CASO).json()["id"]
+    assert client.post(f"/casos/{caso_id}/ligar").status_code == 200
+    client.post("/tools/atualizar_estado", json={"caso_id": caso_id, "estado": "atendeu"})
+
+    assert client.post(f"/casos/{caso_id}/ligar").status_code == 409
+    assert len(pedidos) == 1
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "atendeu"

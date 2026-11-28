@@ -1,0 +1,22 @@
+# segredos
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# node
+node_modules/
+dist/
+
+# editores / SO
+.vscode/
+.idea/
+.DS_Store
+
+# pytest
+.pytest_cache/

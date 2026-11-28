@@ -1,0 +1,20 @@
+{
+  "tipo": "policia",
+  "num_pessoas": 1,
+  "lat": -23.5505,
+  "lon": -46.6333,
+  "endereco": "Praça da Sé, São Paulo - SP",
+  "complemento": "perto da escadaria",
+  "referencia": "em frente à catedral",
+  "triagem": [
+    {
+      "id": "arma",
+      "opcao": "sem_arma"
+    },
+    {
+      "id": "agressor_no_local",
+      "opcao": "nao"
+    }
+  ],
+  "_triagem": "opcional: respostas às perguntas de GET /triagem/{tipo}, dadas antes de ligar"
+}
