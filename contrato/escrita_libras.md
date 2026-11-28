@@ -29,17 +29,25 @@ Exemplos prontos para few-shot e testes: [exemplos_libras.json](exemplos_libras.
 ## Regras para `texto_para_frase`
 
 1. Interpretar o sentido e reescrever em português padrão, claro, para ser **falado** pelo agente.
-2. **Terceira pessoa**: o agente fala por ela. "eu escondida quarto" → "Ela está escondida no quarto."
-   Sem prefixo: o agente já diz "Ela respondeu: ..." antes da frase.
-3. **Não inventar**: só o que está no texto. Não acrescentar causa, tempo, quantidade nem detalhe.
+2. **Terceira pessoa, sem gênero**: o agente fala pela pessoa e não sabe o gênero dela.
+   Quando o sujeito é quem escreve, deixe o sujeito oculto: "eu escondida quarto" → "Está escondida no quarto."
+   Quando precisar nomear (objeto, posse, troca de sujeito), use "a pessoa": "ele bater eu" → "Ele bateu na pessoa."
+   Nunca "ela"/"ele"/"dela"/"nela" para quem escreve.
+   Sem prefixo: o agente já diz "A pessoa disse que ..." antes da frase.
+3. **Não inventar e não perder**: só o que está no texto, mas TUDO o que está no texto.
+   Não acrescentar causa, tempo, quantidade nem detalhe. Não descartar palavras de conteúdo
+   (parte do corpo, objeto, lugar, quantidade, cor): "marido bater eu cabeca" → "O marido bateu na cabeça da pessoa.", nunca "O marido bateu na pessoa."
 4. Se houver duas leituras possíveis e o sentido não for claro, escrever a mais literal e curta.
-5. **Não adivinhar o tempo verbal.** Com palavra de tempo (ontem, agora, já, amanhã), usar o tempo dela.
-   Sem ela, se o tempo importar para o atendente, dizer as duas leituras: "Ele voltou ou vai voltar; ela não deixou claro."
+5. **Não adivinhar o tempo verbal.** Com palavra de tempo (ontem, agora, já, amanhã), usar o tempo indicado.
+   Sem palavra de tempo:
+   - agressão, acidente ou ferimento (bater, cair, cortar, atirar, batida): numa ligação de socorro já aconteceu → **passado**;
+   - movimento ou ameaça (voltar, vir, chegar, fugir, matar): o tempo importa e é ambíguo → dizer as duas leituras:
+     "Ele voltou ou vai voltar; não ficou claro."
 6. **Sujeito omitido**: se o texto responde a uma pergunta, o sujeito é quem a pergunta citou
    (pergunta "a vítima está respirando?" + "respirar pouco" → "A vítima está respirando pouco.").
-   Sem pergunta, o sujeito é a própria pessoa ("Ela ainda está com dor no peito.").
+   Sem pergunta, o sujeito é a própria pessoa, oculto ("Ainda está com dor no peito.").
    Por isso `texto_para_frase` recebe também a `pergunta` original.
-7. "ok" no fim não vira informação ("ela concordou"); só fecha a mensagem.
+7. "ok" no fim não vira informação ("a pessoa concordou"); só fecha a mensagem.
 8. Uma ou duas frases curtas, no máximo.
 
 ## Regras para `pergunta_simples` e `rotulo`

@@ -11,7 +11,7 @@ Caso de exemplo: [../contrato/caso.json](../contrato/caso.json) (polícia, Praç
 | 1 | "Central, boa tarde." | Agente se apresenta como assistente de uma pessoa surda. App: **atendeu** |
 | 2 | "Pode passar." | Agente passa serviço, endereço, complemento, referência, nº de pessoas. App: **dados_repassados** |
 | 3 | "O agressor está armado?" | Agente diz "um momento"; app mostra a pergunta com ícones |
-| 4 | (pessoa toca "Não sei") | Agente: "Ela respondeu: não sei." |
+| 4 | (pessoa toca "Não sei") | Agente: "A pessoa disse que não sabe." |
 | 5 | "Ela está machucada?" | Nova pergunta no app; resposta volta por voz |
 | 6 | "A viatura está a caminho." | Agente agradece, confirma o endereço e encerra. App: **socorro_confirmado** |
 
@@ -21,7 +21,7 @@ Caso de exemplo: [../contrato/caso.json](../contrato/caso.json) (polícia, Praç
 |---|---|---|
 | 1–2 | igual ao cenário 1 | |
 | 3 | "Quantos agressores são?" | Pergunta aparece no app; **ninguém toca** |
-| 4 | (espera ~20 s) | Agente: "Ela não conseguiu responder agora." e segue a ligação. O estado no app **não muda** |
+| 4 | (espera ~20 s) | Agente: "A pessoa não conseguiu responder agora." e segue a ligação. O estado no app **não muda** |
 
 ## Cenário 3 — texto livre e "não entendi"
 
@@ -29,7 +29,7 @@ Caso de exemplo: [../contrato/caso.json](../contrato/caso.json) (polícia, Praç
 |---|---|---|
 | 3 | "Como ele está vestido?" | Pessoa escreve "camiseta vermelha" no app; agente repassa |
 | 4 | "Ele evadiu-se em veículo automotor?" | Pessoa toca "Não entendi"; agente reformula ("Ele fugiu de carro?") e pergunta de novo |
-| 5 | (pessoa toca "Não entendi" de novo) | Agente diz ao atendente que ela não entendeu e segue |
+| 5 | (pessoa toca "Não entendi" de novo) | Agente diz ao atendente que a pessoa não entendeu e segue |
 
 ## Cenário 4 — atendente não confirma o socorro
 
