@@ -1,4 +1,5 @@
-import { ArrowUp, Check, Ear, Hand, MapPin, RotateCcw } from "lucide-react";
+import { Check, Ear, Hand, MapPin, RotateCcw } from "lucide-react";
+import { BarraControles } from "../components/BarraControles";
 import { useEffect, useRef, useState } from "react";
 import type { Opcao, PreResposta, RespostaVitima, Servico } from "../contrato";
 import { BotaoVibracao } from "../components/BotaoVibracao";
@@ -69,7 +70,6 @@ export function TelaChamada({
   const [indice, setIndice] = useState(() => proximaDesde(0, []));
   const [retornoPre, setRetornoPre] = useState<string | null>(null);
   const [libras, setLibras] = useState<{ chave: string; texto: string; n: number } | null>(null);
-  const [texto, setTexto] = useState("");
   const [feedback, setFeedback] = useState<{ pergunta: Pergunta; id: string } | null>(null);
   const timerPre = useRef<number | undefined>(undefined);
   const timerFeedback = useRef<number | undefined>(undefined);
@@ -161,10 +161,15 @@ export function TelaChamada({
     </header>
   );
 
-  const cancelar = (
-    <button className="btn-secundario rodape" onClick={aoCancelar}>
-      Cancelar ligação
-    </button>
+  const barra = (
+    <BarraControles
+      completa={naLinha || Boolean(pergunta)}
+      podeEscrever={Boolean(pergunta?.permite_texto_livre)}
+      podeNaoEntendi={Boolean(pergunta)}
+      aoEnviarTexto={(t) => pergunta && aoResponder({ tipo: "texto", pergunta_id: pergunta.pergunta_id, texto: t })}
+      aoNaoEntendi={() => pergunta && aoResponder({ tipo: "nao_entendi", pergunta_id: pergunta.pergunta_id })}
+      aoEncerrar={aoCancelar}
+    />
   );
 
   if (status.caiu) {
@@ -176,7 +181,7 @@ export function TelaChamada({
           <RotateCcw size={40} />
           Tentar de novo
         </button>
-        {cancelar}
+        {barra}
       </div>
     );
   }
@@ -198,35 +203,7 @@ export function TelaChamada({
           aoEscolher={(o) => responderOpcao(pergunta, o)}
           aoLibras={sinalizar}
         />
-        {pergunta.permite_texto_livre && (
-          <form
-            className="linha-texto"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const t = texto.trim();
-              if (!t) return;
-              aoResponder({ tipo: "texto", pergunta_id: pergunta.pergunta_id, texto: t });
-              setTexto("");
-            }}
-          >
-            <input
-              className="input"
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              placeholder="Escrever o que quiser"
-            />
-            <button className="btn-enviar" type="submit" aria-label="Enviar">
-              <ArrowUp size={26} color="#fff" />
-            </button>
-          </form>
-        )}
-        <button
-          className="btn-secundario"
-          onClick={() => aoResponder({ tipo: "nao_entendi", pergunta_id: pergunta.pergunta_id })}
-        >
-          Não entendi
-        </button>
-        {cancelar}
+        {barra}
       </div>
     );
   }
@@ -247,10 +224,10 @@ export function TelaChamada({
           altura={200}
         />
         <GradeOpcoes opcoes={preAtual.opcoes} escolhida={retornoPre} aoEscolher={escolherPre} aoLibras={sinalizar} />
-        <button className="btn-secundario" onClick={() => avancarPre()}>
+        <button className="btn-pular" onClick={() => avancarPre()}>
           Pular
         </button>
-        {cancelar}
+        {barra}
       </div>
     );
   }
@@ -282,7 +259,7 @@ export function TelaChamada({
             );
           })}
         </div>
-        {cancelar}
+        {barra}
       </div>
     );
   }
@@ -295,7 +272,7 @@ export function TelaChamada({
         <Ear size={40} className="pulsa" />
         Aguarde, o atendente está falando
       </div>
-      {cancelar}
+      {barra}
     </div>
   );
 }
