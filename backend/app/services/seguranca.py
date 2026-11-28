@@ -5,7 +5,7 @@ Números de emergência e qualquer número curto são bloqueados explicitamente.
 """
 import re
 
-import config
+from app import config
 
 NUMEROS_EMERGENCIA = {"190", "192", "193", "199", "112", "911"}
 
