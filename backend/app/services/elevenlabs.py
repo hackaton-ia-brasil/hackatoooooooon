@@ -7,11 +7,20 @@ from app.models import Caso
 from app.services.seguranca import validar_numero_para_ligar
 
 
+# Como o agente fala cada tipo de serviço (vai como dynamic variable "servico").
+SERVICO_FALADO = {
+    "policia": "ajuda da polícia",
+    "bombeiro": "ajuda dos bombeiros",
+    "samu": "uma ambulância do SAMU",
+}
+
+
 def variaveis_dinamicas(caso: Caso) -> dict:
     """Variáveis que o prompt do agente usa ({{caso_id}}, {{tipo}}, ...)."""
     return {
         "caso_id": caso.id,
         "tipo": caso.tipo,
+        "servico": SERVICO_FALADO[caso.tipo],
         "num_pessoas": caso.num_pessoas,
         "endereco": caso.endereco,
         "complemento": caso.complemento,

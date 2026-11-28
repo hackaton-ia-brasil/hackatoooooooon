@@ -10,6 +10,12 @@ class PerguntaTool(BaseModel):
     pergunta: str
 
 
+class EstadoTool(BaseModel):
+    """Corpo da webhook tool atualizar_estado (agente avisa o andamento da ligação)."""
+    caso_id: str
+    estado: str
+
+
 class Opcao(BaseModel):
     id: str
     icone: str

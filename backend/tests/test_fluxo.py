@@ -50,6 +50,7 @@ def criar_e_ligar(client) -> str:
     assert corpo["conversation_initiation_client_data"]["dynamic_variables"] == {
         "caso_id": caso["id"],
         "tipo": "policia",
+        "servico": "ajuda da polícia",
         "num_pessoas": 2,
         "endereco": "Praça da Sé, São Paulo - SP",
         "complemento": "perto da escadaria",
@@ -153,3 +154,18 @@ def test_nunca_liga_para_emergencia(client, monkeypatch, numero):
     caso_id = client.post("/casos", json=CASO).json()["id"]
     assert client.post(f"/casos/{caso_id}/ligar").status_code == 403
     assert client.get(f"/casos/{caso_id}").json()["estado"] == "montado"
+
+
+def test_agente_atualiza_estado(client):
+    caso_id = criar_e_ligar(client)
+    with client.websocket_connect(f"/ws/{caso_id}") as ws:
+        ws.receive_json()
+        r = client.post("/tools/atualizar_estado", json={"caso_id": caso_id, "estado": "atendeu"})
+        assert r.json() == {"ok": True}
+        assert ws.receive_json() == {"tipo": "estado", "estado": "atendeu"}
+
+    # "ligando" é do backend, não do agente
+    r = client.post("/tools/atualizar_estado", json={"caso_id": caso_id, "estado": "ligando"})
+    assert r.json()["ok"] is False
+    r = client.post("/tools/atualizar_estado", json={"caso_id": "naoexiste", "estado": "atendeu"})
+    assert r.json() == {"ok": False, "erro": "caso não encontrado"}

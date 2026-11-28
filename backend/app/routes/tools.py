@@ -2,7 +2,7 @@
 from fastapi import APIRouter
 
 from app import store
-from app.models import PerguntaTool
+from app.models import EstadoTool, PerguntaTool
 from app.services import espera, ia
 from app.services.estados import avisar_app, mudar_estado
 
@@ -64,3 +64,18 @@ async def perguntar_pessoa(req: PerguntaTool):
     if escolhida is None:
         return await _sem_resposta(caso_id)
     return {"resposta": escolhida["rotulo"]}
+
+
+# Estados que o agente pode mandar (os outros são do backend: montado, ligando).
+ESTADOS_DO_AGENTE = {"atendeu", "dados_repassados", "socorro_confirmado", "sem_confirmacao"}
+
+
+@router.post("/tools/atualizar_estado")
+async def atualizar_estado(req: EstadoTool):
+    """Webhook chamada pelo agente a cada etapa da ligação; repassa o estado ao app."""
+    if req.estado not in ESTADOS_DO_AGENTE:
+        return {"ok": False, "erro": f"estado inválido; use um de {sorted(ESTADOS_DO_AGENTE)}"}
+    if req.caso_id not in store.casos:
+        return {"ok": False, "erro": "caso não encontrado"}
+    await mudar_estado(req.caso_id, req.estado)
+    return {"ok": True}
