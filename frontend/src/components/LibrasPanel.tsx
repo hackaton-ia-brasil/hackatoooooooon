@@ -5,9 +5,11 @@ import { ancorarWidget, aoMudarVLibras, sinalizar, vlibrasPronto } from "../vlib
 interface Props {
   texto: string;
   altura?: number;
+  limpo?: boolean;
+  flexivel?: boolean;
 }
 
-export function LibrasPanel({ texto, altura = 140 }: Props) {
+export function LibrasPanel({ texto, altura = 140, limpo = false, flexivel = false }: Props) {
   const painel = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLParagraphElement>(null);
   const [pronto, setPronto] = useState(vlibrasPronto());
@@ -23,7 +25,8 @@ export function LibrasPanel({ texto, altura = 140 }: Props) {
   }, [pronto, texto]);
 
   return (
-    <div className={`libras-panel${pronto ? " com-avatar" : ""}`} style={{ height: altura }} ref={painel}>
+    <div className={`libras-panel${pronto ? " com-avatar" : ""}${limpo ? " limpo" : ""}${flexivel ? " flexivel" : ""}`}
+      style={flexivel ? { minHeight: altura } : { height: altura }} ref={painel}>
       <Hand size={40} color="var(--blue)" strokeWidth={1.6} />
       <p className="libras-texto" ref={ref} data-libras-alvo>
         {texto}

@@ -53,6 +53,7 @@ export function carregarVLibras() {
 
 const ESTILO_INTERNO = `
 #vlibras-app {
+  z-index: 40 !important;
   top: var(--vl-top, 0) !important;
   left: var(--vl-left, 0) !important;
   right: auto !important;
@@ -64,8 +65,10 @@ const ESTILO_INTERNO = `
   --widget-width: var(--vl-w, 260px) !important;
   --player-height: var(--vl-h, 136px) !important;
 }
-#vlibras-app .widget-radius { border-radius: 20px 0 0 20px !important; box-shadow: none !important; width: var(--vl-w, 260px) !important; }
+#vlibras-app .widget-radius { border-radius: 18px !important; background: transparent !important; box-shadow: none !important; width: var(--vl-w, 260px) !important; }
 #vlibras-app-content > div.relative.z-50 { display: none !important; }
+#vlibras-app-content > div.absolute { display: none !important; }
+#vlibras-app .widget-radius > div.absolute.inset-0.-z-50 { background: #E6EEFB !important; }
 #vlibras-app-content > iframe { margin: 0 !important; height: var(--vl-h, 136px) !important; max-height: none !important; }
 `;
 
@@ -112,18 +115,27 @@ export function sinalizar(el: HTMLElement | null) {
 
 let painelAtivo: HTMLElement | null = null;
 
+let ultimaPosicao = "";
+
 function posicionar() {
   const raiz = document.documentElement;
   if (!painelAtivo || !painelAtivo.isConnected) {
+    ultimaPosicao = "";
     raiz.classList.remove("vl-com-painel");
     return;
   }
   const r = painelAtivo.getBoundingClientRect();
-  raiz.style.setProperty("--vl-top", `${r.top + 2}px`);
-  raiz.style.setProperty("--vl-left", `${r.left + 2}px`);
-  raiz.style.setProperty("--vl-w", `${r.width - 62}px`);
-  raiz.style.setProperty("--vl-h", `${r.height - 4}px`);
-  raiz.classList.add("vl-com-painel");
+  const valores = [r.top + 2, r.left + 2, r.width - 4, r.height - 4].map((v) => Math.round(v));
+  const chave = valores.join(",");
+  if (chave !== ultimaPosicao) {
+    ultimaPosicao = chave;
+    const [top, left, w, h] = valores;
+    raiz.style.setProperty("--vl-top", `${top}px`);
+    raiz.style.setProperty("--vl-left", `${left}px`);
+    raiz.style.setProperty("--vl-w", `${w}px`);
+    raiz.style.setProperty("--vl-h", `${h}px`);
+  }
+  if (!raiz.classList.contains("vl-com-painel")) raiz.classList.add("vl-com-painel");
 }
 
 let ouvindo = false;
@@ -137,9 +149,11 @@ export function ancorarWidget(el: HTMLElement) {
   }
   const obs = new ResizeObserver(posicionar);
   obs.observe(el);
+  const ciclo = window.setInterval(posicionar, 250);
   posicionar();
   return () => {
     obs.disconnect();
+    clearInterval(ciclo);
     if (painelAtivo === el) painelAtivo = null;
     requestAnimationFrame(posicionar);
   };

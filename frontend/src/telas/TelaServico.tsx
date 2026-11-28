@@ -36,6 +36,10 @@ export function TelaServico({ aoEscolher, aoConfigurar }: Props) {
         <Zap size={18} />
         Configurar atalho rápido
       </button>
+      <p className="credito">
+        Pictogramas: Sergio Palao. Origem: ARASAAC (arasaac.org). Licença CC BY-NC-SA. Propriedade: Governo de Aragão
+        (Espanha).
+      </p>
     </div>
   );
 }

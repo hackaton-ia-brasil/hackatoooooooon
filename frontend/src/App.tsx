@@ -4,10 +4,9 @@ import type { ExtrasEndereco } from "./components/CamposEndereco";
 import type { EventoBackend, MensagemApp, PreResposta, RespostaVitima, Servico } from "./contrato";
 import { enderecoDe, localDemo, obterPosicao, type Posicao } from "./geo";
 import { TelaAjuste } from "./telas/TelaAjuste";
+import { TelaChamada } from "./telas/TelaChamada";
 import { TelaConfigurar } from "./telas/TelaConfigurar";
-import { TelaConversa } from "./telas/TelaConversa";
 import { TelaEndereco } from "./telas/TelaEndereco";
-import { TelaLigando } from "./telas/TelaLigando";
 import { TelaServico } from "./telas/TelaServico";
 import type { Local, Pergunta, StatusLigacao, Tela } from "./tipos";
 import { vibrarEstado, vibrarEvento } from "./vibracao";
@@ -35,11 +34,10 @@ export default function App() {
   const [local, setLocal] = useState<Local | null>(null);
   const [status, setStatus] = useState<StatusLigacao>(STATUS_INICIAL);
   const [pergunta, setPergunta] = useState<Pergunta | null>(null);
-  const [enviada, setEnviada] = useState(false);
+  const [inicio, setInicio] = useState<number | null>(null);
   const conexao = useRef<Conexao | null>(null);
   const tentativa = useRef(0);
   const casoAtual = useRef<string | null>(null);
-  const timerEnviada = useRef<number | undefined>(undefined);
   const [preRespostas, setPreRespostas] = useState<PreResposta[]>([]);
   const preRef = useRef<PreResposta[]>([]);
   const pendentes = useRef<MensagemApp[]>([]);
@@ -104,9 +102,8 @@ export default function App() {
 
   const aoEvento = useCallback((e: EventoBackend) => {
     if (e.tipo === "pergunta") {
-      clearTimeout(timerEnviada.current);
-      setEnviada(false);
       setPergunta(e);
+      setInicio((t) => t ?? Date.now());
       setTela("conversa");
       vibrarEvento("nova_pergunta", servicoRef.current, vibracaoRef.current);
       return;
@@ -123,12 +120,13 @@ export default function App() {
       if (e.estado === "sem_confirmacao" || e.estado === "ligacao_caiu") n.caiu = true;
       return n;
     });
+    if (e.estado === "central_atendeu" || e.estado === "dados_repassados" || e.estado === "socorro_confirmado")
+      setInicio((t) => t ?? Date.now());
     if (e.estado !== "ligando") setTela("conversa");
   }, []);
 
   const encerrar = () => {
     tentativa.current += 1;
-    clearTimeout(timerEnviada.current);
     conexao.current?.fechar();
     conexao.current = null;
     // Fechar o WebSocket não desliga o telefone: o backend precisa desligar na Twilio.
@@ -144,7 +142,7 @@ export default function App() {
     setLocal(l);
     setStatus(STATUS_INICIAL);
     setPergunta(null);
-    setEnviada(false);
+    setInicio(null);
     setTela("ligando");
     const caiu = () => setStatus((s) => ({ ...s, caiu: true }));
     try {
@@ -185,9 +183,6 @@ export default function App() {
     enviar(r);
     vibrarEvento("toque", servico, vibracao);
     setPergunta(null);
-    setEnviada(true);
-    clearTimeout(timerEnviada.current);
-    timerEnviada.current = window.setTimeout(() => setEnviada(false), 2000);
   };
 
   const cancelar = () => {
@@ -199,7 +194,6 @@ export default function App() {
   // para não cortar o atendente; o agente encerra a ligação sozinho.
   const voltarAoInicio = () => {
     tentativa.current += 1;
-    clearTimeout(timerEnviada.current);
     conexao.current?.fechar();
     conexao.current = null;
     setTela("servico");
@@ -207,7 +201,6 @@ export default function App() {
 
   useEffect(
     () => () => {
-      clearTimeout(timerEnviada.current);
       conexao.current?.fechar();
     },
     [],
@@ -238,28 +231,18 @@ export default function App() {
       {tela === "ajuste" && (gps || semGps) && (
         <TelaAjuste local={local} gps={gps} extras={extras} aoExtras={mudarExtras} aoConfirmar={ligar} />
       )}
-      {tela === "ligando" && local && (
-        <TelaLigando
+      {(tela === "ligando" || tela === "conversa") && local && (
+        <TelaChamada
           servico={servico}
-          local={local}
-          complemento={extras.complemento}
+          status={status}
+          inicio={inicio}
+          pergunta={pergunta}
           respondidas={preRespostas}
-          reconectando={status.reconectando}
           vibracao={vibracao}
           aoVibracao={mudarVibracao}
           aoPreResposta={registrarPre}
-          aoCancelar={cancelar}
-        />
-      )}
-      {tela === "conversa" && (
-        <TelaConversa
-          servico={servico}
-          status={status}
-          pergunta={pergunta}
-          enviada={enviada}
-          vibracao={vibracao}
-          aoVibracao={mudarVibracao}
           aoResponder={responder}
+          aoCancelar={cancelar}
           aoTentarDeNovo={() => local && ligar(local)}
           aoInicio={voltarAoInicio}
         />

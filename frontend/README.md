@@ -137,3 +137,15 @@ No mock, a primeira pergunta do atendente é sempre uma que não está na pré-t
 - Se o WebSocket cair, o app reconecta ao mesmo `/ws/{id}` com espera crescente (1 s, 2 s, 4 s, 8 s, 16 s) e mostra "Reconectando…". O `/ligar` não é chamado de novo. "Ligação caiu" e "Tentar de novo" só aparecem com `sem_confirmacao` ou depois de 5 tentativas sem sucesso.
 - Uma `pergunta` que chega durante a pré-triagem leva direto para a conversa e nunca fica escondida atrás do "Resposta enviada".
 - Vibração: usa o `src/vibrar.js` da equipe (regras lá). O botão "Vibração" aparece no rodapé da tela "Ligando" e nos chips da conversa, começa desligado, não aparece na Polícia nem em aparelhos sem `navigator.vibrate` (iPhone). Vibra em estado novo (`atendeu`, `dados_repassados`, `socorro_confirmado`, `sem_confirmacao`), pergunta nova e toque numa resposta.
+
+## Pictogramas
+
+As respostas mostram pictogramas do ARASAAC, baixados uma vez com `node scripts/baixar-pictogramas.mjs` e salvos em `public/pictogramas/` (o app não chama a API do ARASAAC). Se uma imagem faltar, o card mostra o ícone do lucide.
+
+- Sim, Não e Não sei usam sempre os pictogramas de sim, não e não sei. Opções com conteúdo próprio (fogo, fumaça, eu, outra pessoa, arma, sem arma) usam o pictograma delas.
+- Na fileira "já repassado" da tela de chamada, perguntas de sim/não mostram o pictograma do assunto (respirar, sangue, ferido, esconder, ladrão) com um selo da resposta.
+- Sem pictograma por falta de um com o sentido certo: "preso" (o ARASAAC só tem presidiário, e aqui é "preso no lugar"); "acordado" foi baixado, mas mostra uma pessoa deitada e não é usado.
+
+Crédito exigido pela licença:
+
+> Pictogramas: Sergio Palao. Origem: ARASAAC (arasaac.org). Licença CC BY-NC-SA. Propriedade: Governo de Aragão (Espanha).

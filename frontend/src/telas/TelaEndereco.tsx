@@ -32,6 +32,7 @@ export function TelaEndereco({ local, extras, aoExtras, aoSim, aoNao }: Props) {
           <div className="faixa-endereco">Procurando você…</div>
         </div>
       )}
+      <CamposEndereco valor={extras} aoMudar={aoExtras} />
       <div className="botoes-sim-nao">
         <button className="btn-sim" onClick={aoSim} disabled={!local}>
           <Check size={60} strokeWidth={2.4} />
@@ -42,7 +43,6 @@ export function TelaEndereco({ local, extras, aoExtras, aoSim, aoNao }: Props) {
           Não
         </button>
       </div>
-      <CamposEndereco valor={extras} aoMudar={aoExtras} />
     </div>
   );
 }
