@@ -41,7 +41,7 @@ export function TelaLigando({ servico, local, aoCancelar }: Props) {
             <span className="bloco-icone" style={{ width: 72, height: 72, background: "var(--red-tint)" }}>
               <MapPin size={44} color="var(--red)" strokeWidth={1.6} />
             </span>
-            <span className="mini-endereco">{local.endereco.split(",").slice(0, 2).join(",")}</span>
+            <span className="mini-endereco">{local.curto}</span>
           </div>
           <div className="mini">
             <span className="bloco-icone" style={{ width: 72, height: 72, background: "var(--blue-tint)" }}>

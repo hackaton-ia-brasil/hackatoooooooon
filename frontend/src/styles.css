@@ -398,3 +398,37 @@ button:disabled { cursor: default; }
   padding: 2px 8px;
   border-radius: 999px;
 }
+
+.faixa-endereco { display: flex; align-items: center; gap: 8px; }
+
+.osm-credito {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  z-index: 500;
+  font-size: 11px;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, .8);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+.pino { background: none; border: none; }
+
+.btn-gps {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 500;
+  width: 52px;
+  height: 52px;
+  min-height: 52px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(20, 22, 26, .2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-grande:disabled { opacity: .7; }

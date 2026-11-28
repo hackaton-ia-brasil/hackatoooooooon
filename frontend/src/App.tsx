@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { conectar, criarCaso, type Conexao } from "./api";
 import type { EventoBackend, RespostaVitima, Servico } from "./contrato";
-import { ENDERECO_DEMO } from "./servicos";
+import { enderecoDe, localDemo, obterPosicao, type Posicao } from "./geo";
 import { TelaAjuste } from "./telas/TelaAjuste";
 import { TelaConversa } from "./telas/TelaConversa";
 import { TelaEndereco } from "./telas/TelaEndereco";
@@ -28,11 +28,21 @@ export default function App() {
   const tentativa = useRef(0);
   const timerEnviada = useRef<number | undefined>(undefined);
 
+  const [gps, setGps] = useState<Posicao | null>(null);
+
   useEffect(() => {
-    if (tela !== "endereco" || local) return;
-    const t = setTimeout(() => setLocal({ ...ENDERECO_DEMO, corrigido: false }), 800);
-    return () => clearTimeout(t);
-  }, [tela, local]);
+    let ativo = true;
+    obterPosicao(5000)
+      .then((p) => (p ? enderecoDe(p, false) : localDemo()))
+      .then((l) => {
+        if (!ativo) return;
+        setGps({ lat: l.lat, lon: l.lon });
+        setLocal((atual) => atual ?? l);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   const aoEvento = useCallback((e: EventoBackend) => {
     if (e.tipo === "pergunta") {
@@ -121,7 +131,7 @@ export default function App() {
       {tela === "endereco" && (
         <TelaEndereco local={local} aoSim={() => local && ligar(local)} aoNao={() => setTela("ajuste")} />
       )}
-      {tela === "ajuste" && <TelaAjuste local={local} aoConfirmar={ligar} />}
+      {tela === "ajuste" && local && gps && <TelaAjuste local={local} gps={gps} aoConfirmar={ligar} />}
       {tela === "ligando" && local && <TelaLigando servico={servico} local={local} aoCancelar={cancelar} />}
       {tela === "conversa" && (
         <TelaConversa

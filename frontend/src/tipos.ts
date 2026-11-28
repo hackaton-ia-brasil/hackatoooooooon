@@ -4,6 +4,7 @@ export type Tela = "servico" | "endereco" | "ajuste" | "ligando" | "conversa";
 
 export interface Local {
   endereco: string;
+  curto: string;
   lat: number;
   lon: number;
   corrigido: boolean;
