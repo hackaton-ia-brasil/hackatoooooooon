@@ -61,7 +61,7 @@ CATALOGO = {
     "agressor_armado": {
         "pergunta": "Ele tem arma?",
         "opcoes": [_op("arma", "🔫", "Tem arma"), _op("sem_arma", "✋", "Sem arma")],
-        "chaves": ["arma", "armado", "faca", "revolver", "pistola", "facao"],
+        "chaves": ["arma(s|do|da|dos|das)?\\b", "faca", "revolver", "pistola", "facao"],
     },
     "agressor_presente": {
         "pergunta": "Agora ele ainda lá?",
@@ -107,11 +107,16 @@ CATALOGO = {
 }
 
 # Verbo de pedido + destinatário ("peça pra ela", "fala pra ele", "manda ela"): só o verbo ("me diz se") não basta.
-PREFIXO_INSTRUCAO = r"(peca|pede|fala|diga|diz|avisa|manda|orienta)\s+(((pra|para|a)\s+)?(ela|ele)|pra|para)\b"
+# "pra mim", "para nós", "pra gente" não são destinatário: aí é o atendente pedindo uma resposta.
+PREFIXO_INSTRUCAO = (r"(peca|pede|fala|diga|diz|avisa|manda|orienta)\s+"
+                     r"(((pra|para|a)\s+)?(ela|ele)|(pra|para)(?!\s+(mim|nos|a gente|gente)\b))\b")
 CHAVES_INSTRUCAO = [PREFIXO_INSTRUCAO]
 CHAVES_TEMPO = ["quanto tempo", "quando", "que horas", "faz tempo"]
 CHAVES_QUANTIDADE = ["quant(o|a)s\\b"]
 CHAVES_ABERTA = ["qual", "quais", "como", "quem", "o que", "que cor", "por que", "descrev"]
+# Checadas ANTES do catálogo: o tema bate ("agressor", "arma"), mas a pergunta é outra.
+CHAVES_DESCRICAO = ["como (e|eh|ele|ela|era)\\b", "que tipo", "qual (a|o) (cor|roupa|tipo|marca|nome|idade)", "descrev"]
+CHAVES_QUALIFICA = ["dificuldade", "com dor", "direito\\b"]
 
 
 def _sem_acento(texto: str) -> str:
@@ -153,7 +158,8 @@ def _maiuscula(texto: str) -> str:
 
 # Enchimento educado do atendente: "o senhor sabe me dizer se ...", "me diz ...", "por favor, ..."
 ENCHIMENTO = (r"\s*(por favor,?\s*)?((o senhor|a senhora|voce|vc)\s+)?((sabe|consegue|pode)\s+)?"
-              r"((me|nos)\s+)?(dizer|diz|diga|fala|falar|informar|informa)\s+(se\s+)?")
+              r"((me|nos)\s+)?(dizer|diz|diga|fala|falar|informar|informa|conta)\s+"
+              r"((pra|para)\s+(mim|nos|a gente|gente)\s+)?(se\s+)?")
 # Palavras que a gramática da Libras não usa (artigo, preposição); tiradas das ordens curtas.
 FUNCIONAIS = r"\b(o|a|os|as|do|da|dos|das|de|no|na|nos|nas|um|uma|pra|para|ao|aos)\b\s*"
 
@@ -187,6 +193,10 @@ def _fallback(pergunta: str) -> dict:
         return _mensagem(pergunta, simples, OPCOES_TEMPO)
     if _casa(normal, CHAVES_QUANTIDADE):
         return _mensagem(pergunta, _pergunta_curta(pergunta), OPCOES_QUANTIDADE)
+    if _casa(normal, CHAVES_DESCRICAO):
+        return _mensagem(pergunta, _pergunta_curta(pergunta), OPCOES_ABERTA)
+    if _casa(normal, CHAVES_QUALIFICA):  # "respira com dificuldade?" não é "Pessoa respira?"
+        return _mensagem(pergunta, _pergunta_curta(pergunta), OPCOES_SIM_NAO)
     for catalogo_id, item in CATALOGO.items():
         if _casa(normal, item["chaves"]):
             return _do_catalogo(catalogo_id, pergunta)
@@ -196,9 +206,14 @@ def _fallback(pergunta: str) -> dict:
 
 
 def _frase_literal(texto: str) -> str:
-    """Fallback da frase: o texto como veio, sem o 'eu' (o agente diz 'A pessoa disse que ...')."""
-    sem_eu = re.sub(r"\beu\b\s*", "", texto, flags=re.IGNORECASE).strip()
-    return sem_eu or texto
+    """Fallback da frase: o texto como veio, sem gênero e sem perder a vítima.
+
+    "eu" no começo é o sujeito e fica oculto ("eu escondida quarto" -> "escondida quarto");
+    no meio é objeto e vira "a pessoa" ("ele bater eu" -> "ele bater a pessoa").
+    """
+    frase = re.sub(r"^\s*eu\b\s*", "", texto, flags=re.IGNORECASE)
+    frase = re.sub(r"\beu\b", "a pessoa", frase, flags=re.IGNORECASE).strip()
+    return frase or texto
 
 
 # ---------------------------------------------------------------------------
