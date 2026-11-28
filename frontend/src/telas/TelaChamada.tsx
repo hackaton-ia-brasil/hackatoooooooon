@@ -176,7 +176,8 @@ export function TelaChamada({
     return (
       <div className="tela tela-chamada">
         {cabecalho}
-        <LibrasPanel texto="A ligação caiu. Toque para tentar de novo." altura={200} />
+        <LibrasPanel texto="A ligação caiu. Toque para tentar de novo." altura={200}
+          limpo />
         <button className="btn-grande btn-vermelho" onClick={aoTentarDeNovo}>
           <RotateCcw size={40} />
           Tentar de novo
@@ -196,6 +197,7 @@ export function TelaChamada({
           key={librasAtivo ? `${librasAtivo.texto}-${librasAtivo.n}` : pergunta.pergunta_id}
           texto={librasAtivo?.texto ?? pergunta.pergunta_simples}
           altura={200}
+          limpo
         />
         <GradeOpcoes
           opcoes={pergunta.opcoes}
@@ -222,6 +224,7 @@ export function TelaChamada({
           key={librasAtivo ? `${librasAtivo.texto}-${librasAtivo.n}` : preAtual.id}
           texto={librasAtivo?.texto ?? preAtual.texto}
           altura={200}
+          limpo
         />
         <GradeOpcoes opcoes={preAtual.opcoes} escolhida={retornoPre} aoEscolher={escolherPre} aoLibras={sinalizar} />
         <button className="btn-pular" onClick={() => avancarPre()}>
@@ -236,7 +239,8 @@ export function TelaChamada({
     return (
       <div className="tela tela-chamada">
         {cabecalho}
-        <LibrasPanel texto="Estamos ligando. Segure o celular." altura={200} />
+        <LibrasPanel texto="Estamos ligando. Segure o celular." altura={200}
+          limpo />
         <div className="repassado" aria-label="A central vai saber">
           <span className="mini-icone" style={{ background: info.tint }} title={info.nome}>
             <ServiceIcon servico={servico} size={34} cor={info.cor} />
@@ -267,7 +271,8 @@ export function TelaChamada({
   return (
     <div className="tela tela-chamada">
       {cabecalho}
-      <LibrasPanel texto="Aguarde, o atendente está falando" altura={200} />
+      <LibrasPanel texto="Aguarde, o atendente está falando" altura={200}
+          limpo />
       <div className="aguarde-chamada">
         <Ear size={40} className="pulsa" />
         Aguarde, o atendente está falando

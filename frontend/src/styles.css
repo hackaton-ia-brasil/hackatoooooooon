@@ -105,6 +105,7 @@ button:disabled { cursor: default; }
 
 .libras-repetir {
   position: absolute;
+  z-index: 50;
   right: 10px;
   bottom: 10px;
   width: 44px;
@@ -830,3 +831,7 @@ a.btn-secundario { color: var(--text); text-decoration: none; }
   color: var(--text-2);
   text-decoration: underline;
 }
+
+.libras-panel.limpo { border: none; border-radius: 20px; padding: 12px 16px; }
+
+.vlibras--hover, .vlibras--active { text-decoration: none !important; outline: none !important; background: none !important; }

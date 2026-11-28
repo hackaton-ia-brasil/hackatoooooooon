@@ -53,6 +53,7 @@ export function carregarVLibras() {
 
 const ESTILO_INTERNO = `
 #vlibras-app {
+  z-index: 40 !important;
   top: var(--vl-top, 0) !important;
   left: var(--vl-left, 0) !important;
   right: auto !important;
@@ -64,8 +65,10 @@ const ESTILO_INTERNO = `
   --widget-width: var(--vl-w, 260px) !important;
   --player-height: var(--vl-h, 136px) !important;
 }
-#vlibras-app .widget-radius { border-radius: 20px 0 0 20px !important; box-shadow: none !important; width: var(--vl-w, 260px) !important; }
+#vlibras-app .widget-radius { border-radius: 18px !important; background: transparent !important; box-shadow: none !important; width: var(--vl-w, 260px) !important; }
 #vlibras-app-content > div.relative.z-50 { display: none !important; }
+#vlibras-app-content > div.absolute { display: none !important; }
+#vlibras-app .widget-radius > div.absolute.inset-0.-z-50 { background: #E6EEFB !important; }
 #vlibras-app-content > iframe { margin: 0 !important; height: var(--vl-h, 136px) !important; max-height: none !important; }
 `;
 
@@ -121,7 +124,7 @@ function posicionar() {
   const r = painelAtivo.getBoundingClientRect();
   raiz.style.setProperty("--vl-top", `${r.top + 2}px`);
   raiz.style.setProperty("--vl-left", `${r.left + 2}px`);
-  raiz.style.setProperty("--vl-w", `${r.width - 62}px`);
+  raiz.style.setProperty("--vl-w", `${r.width - 4}px`);
   raiz.style.setProperty("--vl-h", `${r.height - 4}px`);
   raiz.classList.add("vl-com-painel");
 }
