@@ -28,3 +28,5 @@ backend/.venv/bin/python agente/simular_tool.py perguntar <caso_id> "ela está r
 ```
 
 Imprime o que o agente receberia e quanto tempo levou.
+
+Para ensaiar a ligação, siga o [roteiro_teste.md](roteiro_teste.md).
