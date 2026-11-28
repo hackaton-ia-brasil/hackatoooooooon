@@ -70,9 +70,27 @@ export function TelaChamada({
   const [retornoPre, setRetornoPre] = useState<string | null>(null);
   const [libras, setLibras] = useState<{ chave: string; texto: string; n: number } | null>(null);
   const [texto, setTexto] = useState("");
+  const [feedback, setFeedback] = useState<{ pergunta: Pergunta; id: string } | null>(null);
   const timerPre = useRef<number | undefined>(undefined);
+  const timerFeedback = useRef<number | undefined>(undefined);
 
-  useEffect(() => () => clearTimeout(timerPre.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timerPre.current);
+      clearTimeout(timerFeedback.current);
+    },
+    [],
+  );
+
+  const mostrada = pergunta ?? feedback?.pergunta ?? null;
+  const escolhidaConversa = !pergunta && feedback ? feedback.id : null;
+
+  const responderOpcao = (p: Pergunta, o: Opcao) => {
+    aoResponder({ tipo: "opcao", pergunta_id: p.pergunta_id, id: o.id });
+    setFeedback({ pergunta: p, id: o.id });
+    clearTimeout(timerFeedback.current);
+    timerFeedback.current = window.setTimeout(() => setFeedback(null), 600);
+  };
 
   const avancarPre = (lista = puladas) => {
     setRetornoPre(null);
@@ -100,8 +118,8 @@ export function TelaChamada({
     timerPre.current = window.setTimeout(() => avancarPre(novas), 600);
   };
 
-  const preAtual = !naLinha && !pergunta && indice < perguntas.length ? perguntas[indice] : null;
-  const chaveAtual = pergunta?.pergunta_id ?? preAtual?.id ?? "espera";
+  const preAtual = !naLinha && !mostrada && indice < perguntas.length ? perguntas[indice] : null;
+  const chaveAtual = mostrada?.pergunta_id ?? preAtual?.id ?? "espera";
   const librasAtivo = libras?.chave === chaveAtual ? libras : null;
   const sinalizar = (o: Opcao) =>
     setLibras((a) => ({ chave: chaveAtual, texto: o.rotulo, n: (a?.n ?? 0) + 1 }));
@@ -118,7 +136,7 @@ export function TelaChamada({
     </span>
   );
 
-  const terminouPre = !naLinha && !pergunta && indice >= perguntas.length;
+  const terminouPre = !naLinha && !mostrada && indice >= perguntas.length;
 
   const cabecalho = (
     <header className="cabecalho-chamada">
@@ -163,7 +181,8 @@ export function TelaChamada({
     );
   }
 
-  if (pergunta) {
+  if (mostrada) {
+    const pergunta = mostrada;
     return (
       <div className="tela tela-chamada">
         {cabecalho}
@@ -175,7 +194,8 @@ export function TelaChamada({
         />
         <GradeOpcoes
           opcoes={pergunta.opcoes}
-          aoEscolher={(o) => aoResponder({ tipo: "opcao", pergunta_id: pergunta.pergunta_id, id: o.id })}
+          escolhida={escolhidaConversa}
+          aoEscolher={(o) => responderOpcao(pergunta, o)}
           aoLibras={sinalizar}
         />
         {pergunta.permite_texto_livre && (
@@ -226,13 +246,7 @@ export function TelaChamada({
           texto={librasAtivo?.texto ?? preAtual.texto}
           altura={200}
         />
-        {retornoPre ? (
-          <div className="retorno-pre">
-            <Check size={72} strokeWidth={2.6} />
-          </div>
-        ) : (
-          <GradeOpcoes opcoes={preAtual.opcoes} aoEscolher={escolherPre} aoLibras={sinalizar} />
-        )}
+        <GradeOpcoes opcoes={preAtual.opcoes} escolhida={retornoPre} aoEscolher={escolherPre} aoLibras={sinalizar} />
         <button className="btn-secundario" onClick={() => avancarPre()}>
           Pular
         </button>
