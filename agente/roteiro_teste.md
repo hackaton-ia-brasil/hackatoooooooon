@@ -21,7 +21,7 @@ Caso de exemplo: [../contrato/caso.json](../contrato/caso.json) (polícia, Praç
 |---|---|---|
 | 1–2 | igual ao cenário 1 | |
 | 3 | "Quantos agressores são?" | Pergunta aparece no app; **ninguém toca** |
-| 4 | (espera ~20 s) | Agente: "Ela não conseguiu responder agora." e segue a ligação |
+| 4 | (espera ~20 s) | Agente: "Ela não conseguiu responder agora." e segue a ligação. O estado no app **não muda** |
 
 ## Cenário 3 — texto livre e "não entendi"
 
@@ -31,12 +31,16 @@ Caso de exemplo: [../contrato/caso.json](../contrato/caso.json) (polícia, Praç
 | 4 | "Ele evadiu-se em veículo automotor?" | Pessoa toca "Não entendi"; agente reformula ("Ele fugiu de carro?") e pergunta de novo |
 | 5 | (pessoa toca "Não entendi" de novo) | Agente diz ao atendente que ela não entendeu e segue |
 
-## Cenário 4 — atendente desliga sem confirmar
+## Cenário 4 — atendente não confirma o socorro
 
 | # | Atendente fala | O que deve acontecer |
 |---|---|---|
 | 1–2 | igual ao cenário 1 | |
-| 3 | (desliga) | App: **sem_confirmacao** |
+| 3 | "Não temos viatura disponível agora." | Agente marca **sem_confirmacao** antes de encerrar |
+
+> Ainda **não** coberto: atendente desligar de repente, ligação cair ou ninguém atender.
+> Nesses casos o agente não chega a chamar a tool, então o app não recebe `sem_confirmacao`.
+> Para cobrir, o backend precisa saber que a ligação terminou (webhook pós-chamada da ElevenLabs ou status do Twilio). TODO Pierre, se der tempo.
 
 ## O que anotar em cada teste
 

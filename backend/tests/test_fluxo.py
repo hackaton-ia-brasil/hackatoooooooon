@@ -55,8 +55,8 @@ def criar_e_ligar(client) -> str:
         "endereco": "Praça da Sé, São Paulo - SP",
         "complemento": "perto da escadaria",
         "referencia": "em frente à catedral",
-        "lat": None,
-        "lon": None,
+        "lat": "",
+        "lon": "",
     }
     return caso["id"]
 
@@ -107,9 +107,9 @@ def test_timeout(client, em_paralelo, monkeypatch):
 
         # Vítima não responde...
         assert chamada.result(timeout=5).json() == {"resposta": SEM_RESPOSTA}
-        assert ws.receive_json() == {"tipo": "estado", "estado": "sem_confirmacao"}
 
-    assert client.get(f"/casos/{caso_id}").json()["estado"] == "sem_confirmacao"
+    # ...mas a ligação continua: uma pergunta sem resposta não muda o estado.
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "ligando"
 
 
 def test_nao_entendi(client, em_paralelo):
@@ -129,13 +129,48 @@ def test_texto_livre(client, em_paralelo):
         chamada = em_paralelo.submit(perguntar, client, caso_id, "Qual a cor da camisa dele?")
         ws.receive_json()
         ws.send_json({"tipo": "texto", "texto": "camisa vermelha"})
-        assert "camisa vermelha" in chamada.result(timeout=5).json()["resposta"]
+        resposta = chamada.result(timeout=5).json()["resposta"]
+        assert "camisa vermelha" in resposta
+        # sem prefixo: o agente já fala "Ela respondeu: ..."
+        assert "A pessoa escreveu" not in resposta
+
+
+def test_texto_livre_recebe_a_pergunta(client, em_paralelo, monkeypatch):
+    """texto_para_frase recebe a pergunta original (sujeito omitido na escrita em Libras)."""
+    from app.services import ia
+    recebido = {}
+
+    def falso(texto, caso, pergunta):
+        recebido["pergunta"] = pergunta
+        return "A vítima está respirando pouco."
+
+    monkeypatch.setattr(ia, "_real_texto_para_frase", falso)
+    caso_id = criar_e_ligar(client)
+    with client.websocket_connect(f"/ws/{caso_id}") as ws:
+        ws.receive_json()
+        chamada = em_paralelo.submit(perguntar, client, caso_id, "A vítima está respirando?")
+        ws.receive_json()
+        ws.send_json({"tipo": "texto", "texto": "respirar pouco"})
+        assert chamada.result(timeout=5).json()["resposta"] == "A vítima está respirando pouco."
+    assert recebido["pergunta"] == "A vítima está respirando?"
+
+
+def test_texto_livre_funcao_antiga_com_dois_argumentos(client, em_paralelo, monkeypatch):
+    from app.services import ia
+    monkeypatch.setattr(ia, "_real_texto_para_frase", lambda texto, caso: "Ele fugiu de carro.")
+    caso_id = criar_e_ligar(client)
+    with client.websocket_connect(f"/ws/{caso_id}") as ws:
+        ws.receive_json()
+        chamada = em_paralelo.submit(perguntar, client, caso_id, "Como ele fugiu?")
+        ws.receive_json()
+        ws.send_json({"tipo": "texto", "texto": "carro"})
+        assert chamada.result(timeout=5).json()["resposta"] == "Ele fugiu de carro."
 
 
 def test_sem_app_conectado(client):
     caso_id = criar_e_ligar(client)
     assert perguntar(client, caso_id, "Tem arma?").json() == {"resposta": SEM_RESPOSTA}
-    assert client.get(f"/casos/{caso_id}").json()["estado"] == "sem_confirmacao"
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "ligando"
 
 
 def test_caso_inexistente(client):
@@ -169,3 +204,17 @@ def test_agente_atualiza_estado(client):
     assert r.json()["ok"] is False
     r = client.post("/tools/atualizar_estado", json={"caso_id": "naoexiste", "estado": "atendeu"})
     assert r.json() == {"ok": False, "erro": "caso não encontrado"}
+
+
+def test_estado_so_anda_para_frente(client):
+    caso_id = criar_e_ligar(client)
+
+    def estado(e):
+        return client.post("/tools/atualizar_estado", json={"caso_id": caso_id, "estado": e}).json()
+
+    assert estado("atendeu") == {"ok": True}
+    assert estado("socorro_confirmado") == {"ok": True}
+    # depois de um estado final, nada volta atrás nem troca de final
+    assert estado("atendeu")["ignorado"]
+    assert estado("sem_confirmacao")["ignorado"]
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "socorro_confirmado"

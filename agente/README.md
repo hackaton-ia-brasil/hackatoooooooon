@@ -6,12 +6,14 @@
 2. **Prompt**: colar a primeira fala e o system prompt de [prompt.md](prompt.md).
 3. **Dynamic variables**: o backend envia `caso_id`, `tipo`, `servico` (ex.: "ajuda da polícia"), `num_pessoas`, `endereco`, `complemento`, `referencia`, `lat`, `lon`.
    Para testar no painel, crie valores de exemplo iguais a [../contrato/caso.json](../contrato/caso.json).
-4. **Webhook tool `perguntar_pessoa`**:
-   - Método `POST`, URL `{PUBLIC_BASE_URL}/tools/perguntar_pessoa` (URL do ngrok do backend).
-   - Corpo JSON: `caso_id` (string) e `pergunta` (string). Descrição da tool em [prompt.md](prompt.md).
-   - O backend espera a pessoa por até 20 s. Se o painel tiver opção de tempo limite da tool, coloque **mais que 20 s** (ex.: 25 s).
+   Sem localização, `lat` e `lon` chegam como texto vazio.
+4. **Webhook tools** (as duas apontam para a URL do ngrok do backend; descrições em [prompt.md](prompt.md)):
+   - **`perguntar_pessoa`**: `POST {PUBLIC_BASE_URL}/tools/perguntar_pessoa`, corpo JSON `caso_id` (string) e `pergunta` (string).
+     No pior caso ela demora ~26 s (3 s de IA para os ícones + 20 s esperando a pessoa + 3 s para a frase).
+     Se o painel tiver tempo limite da tool, coloque **30 s ou mais**.
+   - **`atualizar_estado`**: `POST {PUBLIC_BASE_URL}/tools/atualizar_estado`, corpo JSON `caso_id` (string) e `estado` (string).
+   - Nas duas, configure o parâmetro **`caso_id` para vir da dynamic variable `caso_id`**, não do LLM: assim o modelo não erra nem inventa o ID.
 5. **Telefone**: importar o número Twilio pela integração nativa e copiar o ID para `ELEVENLABS_PHONE_NUMBER_ID`.
-5b. **Webhook tool `atualizar_estado`**: método `POST`, URL `{PUBLIC_BASE_URL}/tools/atualizar_estado`, corpo JSON com `caso_id` (string) e `estado` (string). Descrição em [prompt.md](prompt.md).
 6. **Encerrar chamada**: ativar a ferramenta de sistema de encerrar a ligação, para o agente desligar no fim.
 
 > Só testar ligando para `NUMERO_CENTRAL_TESTE` (celular da equipe). Nunca disparar chamada pelo painel para outro número.
