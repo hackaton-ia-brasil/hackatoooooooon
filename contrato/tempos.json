@@ -1,0 +1,21 @@
+{
+  "_rota": "GET /casos/{id}/tempos (GET /tempos traz as médias de todas as ligações)",
+  "id": "a1b2c3d4",
+  "tipo": "policia",
+  "estado": "socorro_confirmado",
+  "ligou": true,
+  "ate_atender_s": 7.2,
+  "ate_dados_repassados_s": 31.5,
+  "ate_socorro_confirmado_s": 58.0,
+  "total_s": 58.0,
+  "perguntas": [
+    {
+      "pergunta": "Qual a roupa dele?",
+      "segundos": 11.4,
+      "resultado": "respondida"
+    }
+  ],
+  "perguntas_feitas_ao_app": 1,
+  "tempo_parado_esperando_s": 11.4,
+  "respostas_na_triagem": 2
+}

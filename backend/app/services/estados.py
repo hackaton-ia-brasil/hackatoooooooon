@@ -1,4 +1,6 @@
 """Estados do caso e aviso ao app a cada mudança (contrato: contrato/estado.json)."""
+import time
+
 from app import store
 
 ESTADOS = [
@@ -36,4 +38,5 @@ async def mudar_estado(caso_id: str, estado: str) -> None:
     if caso is None:
         raise KeyError(caso_id)
     caso.estado = estado
+    caso.linha_do_tempo.setdefault(estado, time.time())  # medição: GET /casos/{id}/tempos
     await avisar_app(caso_id, {"tipo": "estado", "estado": estado})

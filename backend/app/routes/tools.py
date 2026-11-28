@@ -1,8 +1,10 @@
 """Webhook tools chamadas pelo agente de voz da ElevenLabs."""
+import time
+
 from fastapi import APIRouter
 
 from app import store
-from app.models import EstadoTool, PerguntaTool
+from app.models import EstadoTool, PerguntaMedida, PerguntaTool
 from app.services import espera, ia
 from app.services.estados import ESTADOS_FINAIS, avisar_app, mudar_estado
 
@@ -27,7 +29,28 @@ async def _sem_resposta(caso_id: str) -> dict:
 
 @router.post("/tools/perguntar_pessoa")
 async def perguntar_pessoa(req: PerguntaTool):
+    """Mede quanto tempo a ligação ficou parada nesta pergunta (GET /casos/{id}/tempos)."""
+    inicio = time.monotonic()
+    resposta, resultado = await _perguntar(req)
+    caso = store.casos.get(req.caso_id)
+    if caso is not None:
+        caso.perguntas.append(PerguntaMedida(
+            pergunta=req.pergunta, segundos=round(time.monotonic() - inicio, 1), resultado=resultado))
+    return resposta
+
+
+async def _perguntar(req: PerguntaTool) -> tuple[dict, str]:
+    """Devolve (resposta para o agente, resultado para a medição)."""
+    resposta = await _perguntar_ao_app(req)
+    if resposta["resposta"] in (SEM_RESPOSTA, NAO_ENTENDEU):
+        return resposta, resposta["resposta"]
+    return resposta, "respondida"
+
+
+async def _perguntar_ao_app(req: PerguntaTool) -> dict:
     caso_id = req.caso_id
+    # A triagem não responde aqui: o agente já fala o que está nela. Se chamou a tool,
+    # julgou que a pergunta é diferente ("que tipo de arma?", "respira com dificuldade?").
 
     # Caso inexistente ou app desconectado: não tem a quem perguntar.
     if caso_id not in store.casos or caso_id not in store.conexoes:

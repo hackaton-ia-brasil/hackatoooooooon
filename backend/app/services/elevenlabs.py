@@ -3,6 +3,7 @@ import httpx
 
 from app import config
 from app.models import Caso
+from app.services import triagem
 from app.services.seguranca import validar_numero_para_ligar
 
 
@@ -27,6 +28,8 @@ def variaveis_dinamicas(caso: Caso) -> dict:
         # Sem localização: "" em vez de null (o prompt pula campo vazio).
         "lat": "" if caso.lat is None else caso.lat,
         "lon": "" if caso.lon is None else caso.lon,
+        # Respostas dadas no app antes de ligar ("Arma: Sem arma. ..."); "" se nenhuma.
+        "triagem": triagem.texto_para_agente(caso.tipo, caso.triagem),
     }
 
 
