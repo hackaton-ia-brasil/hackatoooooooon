@@ -6,6 +6,8 @@ export interface CriarCasoRequest {
   lat: number | null;
   lon: number | null;
   endereco_corrigido: boolean;
+  complemento?: string;
+  referencia?: string;
 }
 
 export interface CriarCasoResponse {

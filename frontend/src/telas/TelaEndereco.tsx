@@ -1,4 +1,5 @@
 import { Check, MapPin, X } from "lucide-react";
+import { CamposEndereco, type ExtrasEndereco } from "../components/CamposEndereco";
 import { LibrasPanel } from "../components/LibrasPanel";
 import { Mapa } from "../components/Mapa";
 import { Topo } from "../components/Topo";
@@ -6,11 +7,13 @@ import type { Local } from "../tipos";
 
 interface Props {
   local: Local | null;
+  extras: ExtrasEndereco;
+  aoExtras: (v: ExtrasEndereco) => void;
   aoSim: () => void;
   aoNao: () => void;
 }
 
-export function TelaEndereco({ local, aoSim, aoNao }: Props) {
+export function TelaEndereco({ local, extras, aoExtras, aoSim, aoNao }: Props) {
   return (
     <div className="tela">
       <Topo passo="2 de 2" />
@@ -39,6 +42,7 @@ export function TelaEndereco({ local, aoSim, aoNao }: Props) {
           Não
         </button>
       </div>
+      <CamposEndereco valor={extras} aoMudar={aoExtras} />
     </div>
   );
 }

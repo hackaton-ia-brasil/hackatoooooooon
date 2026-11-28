@@ -573,3 +573,7 @@ a.btn-secundario { color: var(--text); text-decoration: none; }
 
 .rodape-ligando { display: flex; gap: 10px; }
 .rodape-ligando .btn-secundario { flex: 1; }
+
+.campos-endereco { display: flex; flex-direction: column; gap: 10px; }
+
+.campo-icone { display: flex; align-items: center; gap: 10px; }
