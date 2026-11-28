@@ -1,0 +1,129 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { conectar, criarCaso, type Conexao } from "./api";
+import type { EventoBackend, RespostaVitima, Servico } from "./contrato";
+import { ENDERECO_DEMO } from "./servicos";
+import { TelaAjuste } from "./telas/TelaAjuste";
+import { TelaConversa } from "./telas/TelaConversa";
+import { TelaEndereco } from "./telas/TelaEndereco";
+import { TelaLigando } from "./telas/TelaLigando";
+import { TelaServico } from "./telas/TelaServico";
+import type { Local, Pergunta, StatusLigacao, Tela } from "./tipos";
+
+const STATUS_INICIAL: StatusLigacao = {
+  atual: "ligando",
+  atendeu: false,
+  repassado: false,
+  confirmado: false,
+  caiu: false,
+};
+
+export default function App() {
+  const [tela, setTela] = useState<Tela>("servico");
+  const [servico, setServico] = useState<Servico>("samu");
+  const [local, setLocal] = useState<Local | null>(null);
+  const [status, setStatus] = useState<StatusLigacao>(STATUS_INICIAL);
+  const [pergunta, setPergunta] = useState<Pergunta | null>(null);
+  const [enviada, setEnviada] = useState(false);
+  const conexao = useRef<Conexao | null>(null);
+  const tentativa = useRef(0);
+
+  useEffect(() => {
+    if (tela !== "endereco" || local) return;
+    const t = setTimeout(() => setLocal({ ...ENDERECO_DEMO, corrigido: false }), 800);
+    return () => clearTimeout(t);
+  }, [tela, local]);
+
+  const aoEvento = useCallback((e: EventoBackend) => {
+    if (e.tipo === "pergunta") {
+      setPergunta(e);
+      return;
+    }
+    setStatus((s) => {
+      const n = { ...s, atual: e.estado };
+      if (e.estado === "central_atendeu") n.atendeu = true;
+      if (e.estado === "dados_repassados") n.atendeu = n.repassado = true;
+      if (e.estado === "socorro_confirmado") n.atendeu = n.confirmado = true;
+      if (e.estado === "sem_confirmacao" || e.estado === "ligacao_caiu") n.caiu = true;
+      return n;
+    });
+    if (e.estado !== "ligando") setTela("conversa");
+  }, []);
+
+  const encerrar = () => {
+    tentativa.current += 1;
+    conexao.current?.fechar();
+    conexao.current = null;
+  };
+
+  const ligar = async (l: Local) => {
+    encerrar();
+    const minha = tentativa.current;
+    setLocal(l);
+    setStatus(STATUS_INICIAL);
+    setPergunta(null);
+    setEnviada(false);
+    setTela("ligando");
+    const caiu = () => setStatus((s) => ({ ...s, caiu: true }));
+    try {
+      const { caso_id } = await criarCaso({
+        servico,
+        endereco: l.endereco,
+        lat: l.lat,
+        lon: l.lon,
+        endereco_corrigido: l.corrigido,
+      });
+      if (minha !== tentativa.current) return;
+      conexao.current = conectar(caso_id, aoEvento, () => {
+        caiu();
+        setTela("conversa");
+      });
+    } catch (err) {
+      console.error(err);
+      if (minha !== tentativa.current) return;
+      caiu();
+      setTela("conversa");
+    }
+  };
+
+  const responder = (r: RespostaVitima) => {
+    conexao.current?.enviar(r);
+    setPergunta(null);
+    setEnviada(true);
+    setTimeout(() => setEnviada(false), 2000);
+  };
+
+  const cancelar = () => {
+    encerrar();
+    setTela("servico");
+  };
+
+  useEffect(() => () => conexao.current?.fechar(), []);
+
+  return (
+    <main className="app">
+      {tela === "servico" && (
+        <TelaServico
+          aoEscolher={(s) => {
+            setServico(s);
+            setTela("endereco");
+          }}
+        />
+      )}
+      {tela === "endereco" && (
+        <TelaEndereco local={local} aoSim={() => local && ligar(local)} aoNao={() => setTela("ajuste")} />
+      )}
+      {tela === "ajuste" && <TelaAjuste local={local} aoConfirmar={ligar} />}
+      {tela === "ligando" && local && <TelaLigando servico={servico} local={local} aoCancelar={cancelar} />}
+      {tela === "conversa" && (
+        <TelaConversa
+          servico={servico}
+          status={status}
+          pergunta={pergunta}
+          enviada={enviada}
+          aoResponder={responder}
+          aoTentarDeNovo={() => local && ligar(local)}
+        />
+      )}
+    </main>
+  );
+}

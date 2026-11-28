@@ -1,0 +1,34 @@
+import { Check, MapPin, X } from "lucide-react";
+import { LibrasPanel } from "../components/LibrasPanel";
+import { Topo } from "../components/Topo";
+import type { Local } from "../tipos";
+
+interface Props {
+  local: Local | null;
+  aoSim: () => void;
+  aoNao: () => void;
+}
+
+export function TelaEndereco({ local, aoSim, aoNao }: Props) {
+  return (
+    <div className="tela">
+      <Topo passo="2 de 2" />
+      <LibrasPanel texto="Você está neste lugar agora?" />
+      <h1 className="titulo">Você está aqui?</h1>
+      <div className="mapa mapa-fallback" style={{ height: 230 }}>
+        <MapPin size={56} color="var(--red)" fill="var(--red-tint)" />
+        <div className="faixa-endereco">{local ? local.endereco : "Procurando você…"}</div>
+      </div>
+      <div className="botoes-sim-nao">
+        <button className="btn-sim" onClick={aoSim} disabled={!local}>
+          <Check size={60} strokeWidth={2.4} />
+          Sim
+        </button>
+        <button className="btn-nao" onClick={aoNao} disabled={!local}>
+          <X size={60} strokeWidth={2.4} color="var(--red)" />
+          Não
+        </button>
+      </div>
+    </div>
+  );
+}
