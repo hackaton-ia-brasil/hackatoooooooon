@@ -1,5 +1,5 @@
 {
-  "_sobre": "Exemplos inventados no estilo da escrita de pessoas surdas (gramática da Libras). Ver escrita_libras.md.",
+  "_sobre": "Exemplos inventados no estilo da escrita de pessoas surdas (gramática da Libras). Ver escrita_libras.md. Frases sem gênero: sujeito oculto ou 'a pessoa'.",
   "texto_para_frase": [
     {
       "texto": "homem faca porta casa",
@@ -7,7 +7,7 @@
     },
     {
       "texto": "mae caiu banheiro nao acorda",
-      "frase": "A mãe dela caiu no banheiro e não acorda."
+      "frase": "A mãe da pessoa caiu no banheiro e não acorda."
     },
     {
       "texto": "fumaca apartamento vizinho cheiro forte",
@@ -23,7 +23,7 @@
     },
     {
       "texto": "eu escondida quarto",
-      "frase": "Ela está escondida no quarto."
+      "frase": "Está escondida no quarto."
     },
     {
       "texto": "2 homem arma",
@@ -35,27 +35,27 @@
     },
     {
       "texto": "fogo cozinha eu sair ja",
-      "frase": "O fogo está na cozinha. Ela já saiu."
+      "frase": "O fogo está na cozinha. A pessoa já saiu."
     },
     {
       "texto": "nao sei nome dele",
-      "frase": "Ela não sabe o nome dele."
+      "frase": "Não sabe o nome dele."
     },
     {
       "texto": "dor peito ainda",
-      "frase": "Ela ainda está com dor no peito."
+      "frase": "Ainda está com dor no peito."
     },
     {
       "texto": "ontem ele bater eu",
-      "frase": "Ontem ele bateu nela."
+      "frase": "Ontem ele bateu na pessoa."
     },
     {
       "texto": "eu sair casa ja ok",
-      "frase": "Ela já saiu de casa."
+      "frase": "Já saiu de casa."
     },
     {
       "texto": "ele voltar",
-      "frase": "Ele voltou ou vai voltar; ela não deixou claro."
+      "frase": "Ele voltou ou vai voltar; não ficou claro."
     },
     {
       "pergunta": "a vítima está respirando?",
@@ -69,7 +69,15 @@
     },
     {
       "texto": "eu pedir vizinho chamar policia",
-      "frase": "Ela pediu para o vizinho chamar a polícia."
+      "frase": "Pediu para o vizinho chamar a polícia."
+    },
+    {
+      "texto": "marido bater eu cabeca",
+      "frase": "O marido bateu na cabeça da pessoa."
+    },
+    {
+      "texto": "eu medo ele volta",
+      "frase": "Está com medo de ele voltar."
     }
   ],
   "pergunta_para_icones": [
