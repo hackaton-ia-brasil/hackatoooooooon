@@ -8,13 +8,11 @@ from app.services.estados import avisar_app, mudar_estado
 
 router = APIRouter()
 
-# O prompt do agente (agente/prompt.md) trata "sem_resposta":
-# ele diz "Ela não conseguiu responder agora." e nunca inventa.
+# Palavras-chave que o prompt do agente (agente/prompt.md) trata:
+# "sem_resposta" -> diz "Ela não conseguiu responder agora." (nunca inventa)
+# "nao_entendeu" -> reformula com palavras simples e pergunta de novo, uma vez
 SEM_RESPOSTA = "sem_resposta"
-FRASE_NAO_ENTENDI = (
-    "A pessoa não entendeu a pergunta. "
-    "Peça ao atendente para reformular de um jeito mais simples."
-)
+NAO_ENTENDEU = "nao_entendeu"
 
 
 async def _sem_resposta(caso_id: str) -> dict:
@@ -51,7 +49,7 @@ async def perguntar_pessoa(req: PerguntaTool):
     # 4) Resposta -> frase para o agente falar ("Ela respondeu: ...")
     tipo = resposta.get("tipo")
     if tipo == "nao_entendi":
-        return {"resposta": FRASE_NAO_ENTENDI}
+        return {"resposta": NAO_ENTENDEU}
 
     if tipo == "texto":
         texto = (resposta.get("texto") or "").strip()

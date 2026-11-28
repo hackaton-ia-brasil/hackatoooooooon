@@ -28,7 +28,8 @@ Caso de exemplo: [../contrato/caso.json](../contrato/caso.json) (polícia, Praç
 | # | Atendente fala | O que deve acontecer |
 |---|---|---|
 | 3 | "Como ele está vestido?" | Pessoa escreve "camiseta vermelha" no app; agente repassa |
-| 4 | "Ele fugiu de carro ou a pé?" | Pessoa toca "Não entendi"; agente avisa que ela não entendeu |
+| 4 | "Ele evadiu-se em veículo automotor?" | Pessoa toca "Não entendi"; agente reformula ("Ele fugiu de carro?") e pergunta de novo |
+| 5 | (pessoa toca "Não entendi" de novo) | Agente diz ao atendente que ela não entendeu e segue |
 
 ## Cenário 4 — atendente desliga sem confirmar
 

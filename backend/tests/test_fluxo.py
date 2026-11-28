@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app import config
 from app.main import app
-from app.routes.tools import FRASE_NAO_ENTENDI, SEM_RESPOSTA
+from app.routes.tools import NAO_ENTENDEU, SEM_RESPOSTA
 
 CASO = {
     "tipo": "policia",
@@ -119,7 +119,7 @@ def test_nao_entendi(client, em_paralelo):
         chamada = em_paralelo.submit(perguntar, client, caso_id, "Qual a cor da camisa dele?")
         ws.receive_json()
         ws.send_json({"tipo": "nao_entendi"})
-        assert chamada.result(timeout=5).json()["resposta"] == FRASE_NAO_ENTENDI
+        assert chamada.result(timeout=5).json()["resposta"] == NAO_ENTENDEU
 
 
 def test_texto_livre(client, em_paralelo):
