@@ -19,6 +19,10 @@ pytest -q          # testes
 ```
 Docs interativas: http://localhost:8000/docs · ngrok: `ngrok http 8000` → coloque a URL em `PUBLIC_BASE_URL`.
 
+**Ligação real:** `POST /casos/{id}/ligar` só liga de verdade com `ELEVENLABS_API_KEY`, `ELEVENLABS_AGENT_ID` e `ELEVENLABS_PHONE_NUMBER_ID` no `.env`.
+Sem elas, fica em modo stub e devolve o que seria enviado (+ `faltando_no_env`). Sempre disca só `NUMERO_CENTRAL_TESTE`.
+Os testes (`cd backend && pytest`) nunca ligam de verdade.
+
 ## Frontend (React + Vite)
 ```bash
 cd frontend

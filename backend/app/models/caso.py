@@ -21,3 +21,6 @@ class Caso(CasoEntrada):
     id: str
     estado: str = "montado"
     criado_em: float = Field(default_factory=time.time)
+    # Preenchidos quando a ElevenLabs aceita a ligação (para acompanhar o fim dela).
+    conversation_id: Optional[str] = None
+    call_sid: Optional[str] = None

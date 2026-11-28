@@ -23,6 +23,14 @@ def numero_de_teste(monkeypatch):
     monkeypatch.setattr(config, "NUMERO_CENTRAL_TESTE", NUMERO_TESTE)
 
 
+@pytest.fixture(autouse=True)
+def sem_chaves_reais(monkeypatch):
+    """Testes NUNCA ligam de verdade, mesmo com chaves no .env (modo stub)."""
+    monkeypatch.setattr(config, "ELEVENLABS_API_KEY", "")
+    monkeypatch.setattr(config, "ELEVENLABS_AGENT_ID", "")
+    monkeypatch.setattr(config, "ELEVENLABS_PHONE_NUMBER_ID", "")
+
+
 @pytest.fixture
 def client():
     # "with" garante que HTTP e WebSocket rodam no MESMO event loop
@@ -221,3 +229,81 @@ def test_estado_so_anda_para_frente(client):
     assert estado("atendeu")["ignorado"]
     assert estado("sem_confirmacao")["ignorado"]
     assert client.get(f"/casos/{caso_id}").json()["estado"] == "socorro_confirmado"
+
+
+# ---------------------------------------------------------------------------
+# Ligação real (ElevenLabs simulada com um transporte falso do httpx)
+# ---------------------------------------------------------------------------
+@pytest.fixture
+def elevenlabs_falsa(monkeypatch):
+    """Liga o modo real com chaves falsas e troca a rede por uma resposta fixa."""
+    import httpx
+    from app.services import elevenlabs
+
+    monkeypatch.setattr(config, "ELEVENLABS_API_KEY", "chave-falsa")
+    monkeypatch.setattr(config, "ELEVENLABS_AGENT_ID", "agente-falso")
+    monkeypatch.setattr(config, "ELEVENLABS_PHONE_NUMBER_ID", "numero-falso")
+    pedidos = []
+    resposta = {"status": 200, "json": {"success": True, "message": "ok",
+                                        "conversation_id": "conv_123", "callSid": "CA123"}}
+
+    def responder(request):
+        pedidos.append(request)
+        return httpx.Response(resposta["status"], json=resposta["json"])
+
+    monkeypatch.setattr(elevenlabs, "_cliente",
+                        lambda: httpx.AsyncClient(transport=httpx.MockTransport(responder)))
+    return pedidos, resposta
+
+
+def test_ligacao_real(client, elevenlabs_falsa):
+    import json
+    pedidos, _ = elevenlabs_falsa
+    caso_id = client.post("/casos", json=CASO).json()["id"]
+
+    r = client.post(f"/casos/{caso_id}/ligar")
+    assert r.status_code == 200
+    assert r.json() == {"stub": False, "conversation_id": "conv_123", "call_sid": "CA123", "mensagem": "ok"}
+
+    (pedido,) = pedidos
+    assert str(pedido.url) == "https://api.elevenlabs.io/v1/convai/twilio/outbound-call"
+    assert pedido.headers["xi-api-key"] == "chave-falsa"
+    corpo = json.loads(pedido.content)
+    assert corpo["to_number"] == NUMERO_TESTE
+    assert corpo["conversation_initiation_client_data"]["dynamic_variables"]["caso_id"] == caso_id
+
+    caso = client.get(f"/casos/{caso_id}").json()
+    assert caso["estado"] == "ligando"
+    assert (caso["conversation_id"], caso["call_sid"]) == ("conv_123", "CA123")
+
+
+def test_ligacao_recusada(client, elevenlabs_falsa):
+    _, resposta = elevenlabs_falsa
+    resposta.update(status=422, json={"detail": "agent_id inválido"})
+    caso_id = client.post("/casos", json=CASO).json()["id"]
+
+    r = client.post(f"/casos/{caso_id}/ligar")
+    assert r.status_code == 502
+    assert "agent_id inválido" in r.json()["detail"]
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "montado"
+
+
+@pytest.mark.parametrize("numero", ["190", "+55 193", "112"])
+def test_modo_real_nunca_liga_para_emergencia(client, elevenlabs_falsa, monkeypatch, numero):
+    pedidos, _ = elevenlabs_falsa
+    monkeypatch.setattr(config, "NUMERO_CENTRAL_TESTE", numero)
+    caso_id = client.post("/casos", json=CASO).json()["id"]
+    assert client.post(f"/casos/{caso_id}/ligar").status_code == 403
+    assert pedidos == []  # nem chegou a falar com a ElevenLabs
+
+
+def test_ligar_duas_vezes_nao_faz_outra_ligacao(client, elevenlabs_falsa):
+    """Toque duplo no app: a segunda /ligar dá 409 e não disca de novo."""
+    pedidos, _ = elevenlabs_falsa
+    caso_id = client.post("/casos", json=CASO).json()["id"]
+    assert client.post(f"/casos/{caso_id}/ligar").status_code == 200
+    client.post("/tools/atualizar_estado", json={"caso_id": caso_id, "estado": "atendeu"})
+
+    assert client.post(f"/casos/{caso_id}/ligar").status_code == 409
+    assert len(pedidos) == 1
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "atendeu"

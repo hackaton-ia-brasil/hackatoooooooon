@@ -7,8 +7,11 @@ ESTADOS = [
     "atendeu",             # atendente humano atendeu
     "dados_repassados",    # agente passou os dados do caso
     "socorro_confirmado",  # central confirmou o envio de socorro
-    "sem_confirmacao",     # não conseguimos confirmar algo com a vítima
+    "sem_confirmacao",     # ligação terminou sem socorro confirmado
 ]
+
+# Depois de um destes, o estado não muda mais.
+ESTADOS_FINAIS = {"socorro_confirmado", "sem_confirmacao"}
 
 
 async def avisar_app(caso_id: str, mensagem: dict) -> bool:
