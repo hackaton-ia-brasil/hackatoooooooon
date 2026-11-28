@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowUp, Camera, Check, Clock, Ear, MapPin, RefreshCw, Phone, RotateCcw, Truck } from "lucide-react";
+import { AlertTriangle, ArrowUp, Camera, Check, Clock, Ear, Home, MapPin, RefreshCw, Phone, RotateCcw, Truck } from "lucide-react";
 import { useState } from "react";
 import type { RespostaVitima, Servico } from "../contrato";
 import { LibrasPanel } from "../components/LibrasPanel";
@@ -17,6 +17,7 @@ interface Props {
   aoVibracao: (v: boolean) => void;
   aoResponder: (r: RespostaVitima) => void;
   aoTentarDeNovo: () => void;
+  aoInicio: () => void;
 }
 
 function Chip({ tipo, icone, texto }: { tipo: "verde" | "ambar" | "vermelho"; icone: React.ReactNode; texto: string }) {
@@ -37,6 +38,7 @@ export function TelaConversa({
   aoVibracao,
   aoResponder,
   aoTentarDeNovo,
+  aoInicio,
 }: Props) {
   const [texto, setTexto] = useState("");
   const [librasSel, setLibrasSel] = useState<{ pid: string; texto: string; n: number } | null>(null);
@@ -53,6 +55,28 @@ export function TelaConversa({
         <button className="btn-grande btn-vermelho" onClick={aoTentarDeNovo}>
           <RotateCcw size={40} />
           Tentar de novo
+        </button>
+      </div>
+    );
+  }
+
+  // Socorro confirmado e nada mais para responder: fim da ligação, com saída para o início.
+  // Se o atendente ainda perguntar algo, a pergunta aparece por cima desta tela.
+  if (status.confirmado && !pergunta && !enviada) {
+    return (
+      <div className="tela">
+        <Topo />
+        <LibrasPanel texto="O socorro está a caminho." altura={196} />
+        <div className="fim-ligacao">
+          <span className="bloco-icone" style={{ width: 112, height: 112, background: "var(--green-tint)" }}>
+            <Truck size={72} color="var(--green)" strokeWidth={1.6} />
+          </span>
+          <h1 className="titulo centro">Socorro a caminho</h1>
+          <p className="centro">A central confirmou o envio.</p>
+        </div>
+        <button className="btn-grande btn-verde" onClick={aoInicio}>
+          <Home size={40} />
+          Voltar ao início
         </button>
       </div>
     );
@@ -126,7 +150,7 @@ export function TelaConversa({
         </>
       ) : (
         <>
-          <LibrasPanel texto="Aguarde. O atendente está falando." altura={196} />
+          <LibrasPanel texto="Esperar atendente responder." altura={196} />
           <div className="aguarde">
             <Ear size={48} color="var(--text-2)" />
             Aguarde…

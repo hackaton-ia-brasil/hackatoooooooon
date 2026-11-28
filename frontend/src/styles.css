@@ -577,3 +577,6 @@ a.btn-secundario { color: var(--text); text-decoration: none; }
 .campos-endereco { display: flex; flex-direction: column; gap: 10px; }
 
 .campo-icone { display: flex; align-items: center; gap: 10px; }
+
+.fim-ligacao { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 8px 0 4px; }
+.fim-ligacao .centro { text-align: center; color: var(--text-2); font-size: 18px; }
