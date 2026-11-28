@@ -1,6 +1,7 @@
 """WebSocket do app da vítima.
 
 App -> backend:  {"tipo":"opcao","id":"..."} | {"tipo":"texto","texto":"..."} | {"tipo":"nao_entendi"}
+                 (todas com "pergunta_id": id da pergunta respondida)
 Backend -> app:  {"tipo":"pergunta", ...}  | {"tipo":"estado","estado":"..."}
 """
 import json

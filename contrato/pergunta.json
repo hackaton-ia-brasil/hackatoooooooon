@@ -1,5 +1,6 @@
 {
   "tipo": "pergunta",
+  "id": "a1b2c3d4",
   "pergunta_original": "o cara tá armado?",
   "pergunta_simples": "Ele tem arma?",
   "opcoes": [
