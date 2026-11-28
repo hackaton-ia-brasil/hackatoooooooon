@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 
 from app import config
 from app.main import app
+from app.models.caso import RespostaTriagem
+from app.services.triagem import resposta_pronta
 
 CASO = {"tipo": "policia", "endereco": "Praça da Sé, São Paulo - SP"}
 
@@ -75,3 +77,42 @@ def test_tempos_da_ligacao(client):
     geral = client.get("/tempos").json()
     assert geral["ligacoes"] >= 1 and geral["confirmadas"] >= 1
     assert geral["media_total_s"] is not None
+
+
+# Revisão do Pierre no #6: perguntas que casavam com pedaço de palavra e eram
+# respondidas errado sem perguntar à pessoa.
+@pytest.mark.parametrize("tipo, triagem, pergunta", [
+    ("bombeiro", [("fogo", "sim")], "Como a pessoa se chama?"),
+    ("bombeiro", [("preso", "nao")], "Tem mais alguém presente no local?"),
+    ("policia", [("arma", "sem_arma")], "A pessoa está escondida no armario?"),
+    ("policia", [("agressor_no_local", "nao")], "O agressor bateu em alguém?"),
+    ("samu", [("respira", "sim")], "Ela tem problema respiratório, asma?"),
+])
+def test_triagem_nao_responde_pergunta_de_outro_assunto(tipo, triagem, pergunta):
+    respostas = [RespostaTriagem(id=i, opcao=o) for i, o in triagem]
+    assert resposta_pronta(tipo, respostas, pergunta) is None
+
+
+def test_triagem_escolhe_o_item_certo_mesmo_fora_de_ordem():
+    respostas = [RespostaTriagem(id="agressor_no_local", opcao="nao"), RespostaTriagem(id="arma", opcao="arma")]
+    assert resposta_pronta("policia", respostas, "O agressor está armado?") == "Tem arma"
+    assert resposta_pronta("policia", respostas, "Ele ainda está aí?") == "Foi embora"
+
+
+def test_triagem_na_duvida_pergunta_para_a_pessoa():
+    respostas = [RespostaTriagem(id="arma", opcao="sem_arma"), RespostaTriagem(id="agressor_no_local", opcao="nao")]
+    # Casa com dois itens (arma e agressor no local): ambígua, vai para o app.
+    assert resposta_pronta("policia", respostas, "Ele fugiu armado?") is None
+    # "Não sei" na triagem: pergunta de novo, agora ela pode saber.
+    nao_sei = [RespostaTriagem(id="respira", opcao="nao_sei")]
+    assert resposta_pronta("samu", nao_sei, "Ela está respirando?") is None
+    # Item não respondido na triagem: vai para o app.
+    assert resposta_pronta("samu", [], "Ela está respirando?") is None
+
+
+def test_triagem_casa_palavra_inteira():
+    sim = lambda i, o="sim": [RespostaTriagem(id=i, opcao=o)]
+    assert resposta_pronta("bombeiro", sim("preso"), "Tem alguém preso lá dentro?") == "Alguém preso"
+    assert resposta_pronta("bombeiro", sim("preso"), "Eles não conseguem sair?") == "Alguém preso"
+    assert resposta_pronta("bombeiro", sim("fogo"), "Ainda tem chamas?") == "Tem fogo"
+    assert resposta_pronta("samu", sim("respira"), "A vítima está respirando?") == "Respira"
