@@ -76,7 +76,7 @@ export default function App() {
 
   useEffect(() => {
     let ativo = true;
-    obterPosicao(5000)
+    obterPosicao()
       .then((p) => (p ? enderecoDe(p, false) : MOCK ? localDemo() : null))
       .then((l) => {
         if (!ativo) return;

@@ -43,7 +43,7 @@ export async function criarCaso(dados: CriarCasoRequest): Promise<CriarCasoRespo
       lon: dados.lon,
       endereco: dados.endereco,
       complemento: "",
-      referencia: dados.endereco_corrigido ? "endereço ajustado pela pessoa" : "",
+      referencia: "",
       num_pessoas: 1,
       triagem: [],
     }),
