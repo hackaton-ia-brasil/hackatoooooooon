@@ -12,6 +12,7 @@ npm run dev
 ```
 
 - `VITE_MOCK=true`: simula o backend inteiro (caso, estados e duas perguntas). Não precisa de servidor.
+- `VITE_MOCK_ATENDE_EM` (só no mock, padrão 14): segundos até a central "atender". Use `3` para ensaiar o atendimento rápido (pré-triagem interrompida) e `14` ou mais para responder todas.
 - `VITE_MOCK=false`: usa `POST /api/casos` e `ws(s)://<mesma origem>/ws/casos/{caso_id}`.
 
 Para testar em modo real no dev, rode o FastAPI e acesse o build servido por ele (abaixo), ou use `npm run dev` com um proxy próprio.
@@ -58,7 +59,36 @@ Respostas do app:
 { "tipo": "opcao", "pergunta_id": "p1", "id": "nao_sei" }
 { "tipo": "texto", "pergunta_id": "p1", "texto": "..." }
 { "tipo": "nao_entendi", "pergunta_id": "p1" }
+{ "tipo": "pre_resposta", "pergunta_id": "samu_respirando", "pergunta": "A pessoa está respirando?", "id": "nao", "rotulo": "Não" }
 ```
+
+Mensagens enviadas antes de o WebSocket abrir ficam numa fila e saem assim que ele conecta.
+
+## Pré-triagem
+
+Enquanto a ligação chama, a tela "Ligando" faz de 3 a 4 perguntas padrão do serviço (em [`src/preTriagem.ts`](src/preTriagem.ts)). Regras:
+
+- A ligação começa ao abrir a tela; as perguntas só ocupam a espera.
+- Ao chegar `central_atendeu`, as perguntas param na hora e o app vai para a conversa.
+- Toda pergunta tem "Não sei" e "Pular". Cada resposta (inclusive `nao_sei`) gera um `pre_resposta`; perguntas puladas não geram nada.
+- Ids: `samu_quem`, `samu_acordada`, `samu_respirando`, `samu_sangue`, `pol_agressor`, `pol_arma`, `pol_ferido`, `pol_escondido`, `bomb_fogo`, `bomb_preso`, `bomb_ferido`.
+- Se a ligação cair e a pessoa tocar em "Tentar de novo", as respostas já dadas são reenviadas no caso novo.
+
+No mock, a primeira pergunta do atendente é sempre uma que não está na pré-triagem, e a segunda é a primeira pré-pergunta que ficou sem resposta (se houver). Isso mostra que a IA não repete o que já sabe.
+
+### Nota para o backend
+
+- Guardar cada `pre_resposta` em `caso.pre_triagem` (lista de pares pergunta → rótulo; uma nova resposta para o mesmo `pergunta_id` substitui a anterior).
+- **Atenção:** as variáveis dinâmicas da ElevenLabs são definidas quando a ligação começa, e as respostas chegam depois. O agente precisa buscar o contexto quando o atendente atende: uma webhook tool `obter_contexto_caso` (devolve endereço, serviço e a pré-triagem atual) que o prompt manda chamar **antes** da frase de abertura.
+- Abertura sugerida: "Chamada de acessibilidade para pessoa surda. [serviço] na [endereço]. Segundo a pessoa: [respostas]." Respostas "Não sei" entram como "a pessoa não sabe se [pergunta]".
+- A IA nunca inventa: só repassa o que a vítima tocou, sempre como "segundo a pessoa".
+- Quando o atendente perguntar algo que já está na pré-triagem, a IA responde sozinha, sem mandar a pergunta para a tela.
+
+## Atalho rápido e instalação
+
+- O app é um PWA (manifesto + ícones): pode ser instalado na tela inicial. Exige HTTPS fora do `localhost`.
+- `/?servico=samu|policia|bombeiros` pula a tela 1. No Android, segurar o ícone mostra esses três atalhos.
+- `/?configurar` (ou o link "Configurar atalho rápido" na tela 1) abre o passo a passo por marca: Botão de Ação e Tocar atrás no iPhone, botão lateral na Samsung, Quick Tap no Pixel, Quick Launch na Motorola, Tocar atrás na Xiaomi.
 
 ## Localização e VLibras
 
