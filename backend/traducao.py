@@ -3,17 +3,22 @@
 pergunta_para_icones: fala do atendente -> pergunta simples + ícones (contrato/pergunta.json).
 texto_para_frase: texto livre da pessoa -> frase clara para o agente falar.
 
+Estilo de escrita da pessoa surda (gramática da Libras): contrato/escrita_libras.md.
+Os exemplos de contrato/exemplos_libras.json entram no prompt do Gemini (few-shot).
+
 Estratégia de pergunta_para_icones:
 1. O Gemini classifica a fala do atendente em:
    - "catalogo": pergunta conhecida -> usamos os ícones revisados do CATALOGO;
    - "instrucao": ordem para a pessoa ("peça pra ela sair") -> Entendi / Não consigo;
-   - "aberta": pede nome, descrição etc. -> texto livre é o caminho principal;
-   - "nova": pergunta fechada fora do catálogo -> ícones gerados pelo Gemini.
+   - "aberta": nome, descrição, cor... -> texto livre é o caminho principal;
+   - "nova": pergunta de resposta curta fora do catálogo (inclui quantidade e tempo)
+     -> ícones gerados pelo Gemini.
 2. Se o Gemini falhar ou passar de GEMINI_TIMEOUT_S, cai no fallback por
    palavra-chave (sem LLM), que sempre devolve algo no formato do contrato.
 
 A ponte em app/services/ia.py roda estas funções numa thread com limite de 3 s.
 """
+import json
 import os
 import re
 import time
@@ -26,7 +31,8 @@ from typing import List, Literal, Optional
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+RAIZ = Path(__file__).resolve().parent.parent
+load_dotenv(RAIZ / ".env")
 
 # 3.5-flash deu 503 (alta demanda) nos testes de 28/11; flash-lite respondeu em ~1 s.
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
@@ -35,7 +41,8 @@ GEMINI_TIMEOUT_S = float(os.getenv("GEMINI_TIMEOUT_S", "2.3"))
 
 
 # ---------------------------------------------------------------------------
-# Opções e catálogo (ícones revisados pela equipe)
+# Opções e catálogo (ícones revisados pela equipe; estilo do guia Libras:
+# pergunta com até 5 palavras, rótulo com 1 ou 2 palavras)
 # ---------------------------------------------------------------------------
 def _op(id: str, icone: str, rotulo: str) -> dict:
     return {"id": id, "icone": icone, "rotulo": rotulo}
@@ -43,10 +50,13 @@ def _op(id: str, icone: str, rotulo: str) -> dict:
 
 NAO_SEI = _op("nao_sei", "❓", "Não sei")
 OPCOES_INSTRUCAO = [_op("entendi", "✅", "Entendi"), _op("nao_consigo", "🚫", "Não consigo"), NAO_SEI]
-OPCOES_ABERTA = [_op("nao_quero_dizer", "🤐", "Não quero dizer"), NAO_SEI]
+OPCOES_ABERTA = [_op("nao_quero_dizer", "🤐", "Prefiro não"), NAO_SEI]
 OPCOES_SIM_NAO = [_op("sim", "👍", "Sim"), _op("nao", "👎", "Não"), NAO_SEI]
+OPCOES_QUANTIDADE = [_op("um", "1️⃣", "1"), _op("dois", "2️⃣", "2"), _op("mais", "👥", "Mais"), NAO_SEI]
+OPCOES_TEMPO = [_op("agora", "⏱️", "Agora"), _op("minutos", "🕒", "Minutos"), _op("horas", "🕰️", "Horas"), NAO_SEI]
 
-# id -> pergunta simples, opções (sem o "não sei"), palavras-chave sem acento (fallback)
+# id -> pergunta simples, opções (sem o "não sei"), palavras-chave do fallback
+# (fragmentos de regex, casados no início de palavra, em texto minúsculo e sem acento)
 CATALOGO = {
     "agressor_armado": {
         "pergunta": "Ele tem arma?",
@@ -54,55 +64,53 @@ CATALOGO = {
         "chaves": ["arma", "armado", "faca", "revolver", "pistola", "facao"],
     },
     "agressor_presente": {
-        "pergunta": "O agressor ainda está aí?",
-        "opcoes": [_op("esta_aqui", "🧍", "Está aqui"), _op("foi_embora", "🚪", "Foi embora")],
+        "pergunta": "Agora ele ainda lá?",
+        "opcoes": [_op("esta", "🧍", "Está lá"), _op("foi_embora", "🏃", "Foi embora")],
         "chaves": ["agressor", "ainda (esta|ta) ai", "continua ai", "foi embora", "fugiu", "(ele|ela) (esta|ta) ai"],
     },
     "vitima_respira": {
-        "pergunta": "Está respirando?",
-        "opcoes": [_op("respira", "🫁", "Respirando"), _op("nao_respira", "🚫", "Não respira")],
+        "pergunta": "Pessoa respira?",
+        "opcoes": [_op("respira", "🫁", "Respira"), _op("nao_respira", "🚫", "Não respira")],
         "chaves": ["respir"],
     },
     "vitima_acordada": {
-        "pergunta": "Está acordado?",
-        "opcoes": [_op("acordado", "👀", "Acordado"), _op("desmaiado", "😵", "Desmaiado")],
+        "pergunta": "Pessoa acordada?",
+        "opcoes": [_op("acordada", "👀", "Acordada"), _op("desmaiada", "😵", "Desmaiada")],
         "chaves": ["acordad", "consciente", "desmai", "desacordad"],
     },
     "alguem_ferido": {
-        "pergunta": "Alguém está ferido?",
-        "opcoes": [_op("ferido", "🩸", "Tem ferido"), _op("ninguem_ferido", "👍", "Ninguém ferido")],
+        "pergunta": "Alguém machucado?",
+        "opcoes": [_op("ferido", "🩸", "Tem machucado"), _op("ninguem_ferido", "👍", "Ninguém")],
         "chaves": ["ferid", "machucad", "sangr", "lesionad"],
     },
     "onde_esta": {
-        "pergunta": "Onde você está?",
-        "opcoes": [
-            _op("quarto", "🛏️", "Quarto"),
-            _op("banheiro", "🚿", "Banheiro"),
-            _op("fora", "🌳", "Fora de casa"),
-        ],
+        "pergunta": "Você está onde?",
+        "opcoes": [_op("quarto", "🛏️", "Quarto"), _op("banheiro", "🚿", "Banheiro"), _op("fora", "🌳", "Fora")],
         "chaves": ["(ta|esta|estao|tao) onde", "onde (ela|ele|voce|a senhora|o senhor) (ta|esta)", "qual comodo",
                    "em que parte", "escondid"],
     },
     "consegue_sair": {
         "pergunta": "Você consegue sair?",
-        "opcoes": [_op("consigo_sair", "🏃", "Consigo sair"), _op("preso", "🔒", "Estou preso")],
+        "opcoes": [_op("consigo_sair", "🏃", "Consigo"), _op("preso", "🔒", "Preso")],
         "chaves": ["consegue sair", "presas?\\b", "presos?\\b", "trancad"],
     },
     "fogo_aumentando": {
-        "pergunta": "O fogo está aumentando?",
+        "pergunta": "Fogo aumentando?",
         "opcoes": [_op("aumentando", "🔥", "Aumentando"), _op("controlado", "🧯", "Controlado")],
-        "chaves": ["fogo", "chamas\\b", "incendio", "fumaca"],
+        "chaves": ["(fogo|chamas|incendio).*(aument|espalh|cresc|piora|maior)"],
     },
     "criancas_no_local": {
-        "pergunta": "Tem criança aí?",
-        "opcoes": [_op("tem_crianca", "👶", "Tem criança"), _op("sem_crianca", "🚫", "Não tem")],
+        "pergunta": "Tem criança?",
+        "opcoes": [_op("tem_crianca", "👶", "Tem"), _op("sem_crianca", "🚫", "Não tem")],
         "chaves": ["crianca", "bebes?\\b", "menor de idade"],
     },
 }
 
-# Fragmentos de regex, casados no início de palavra, em texto minúsculo e sem acento.
-CHAVES_INSTRUCAO = ["(peca|pede|fala|diga|diz|avisa|manda) (pra|para|a|a ela|a ele|ela|ele)\\b", "orient"]
-CHAVES_ABERTA = ["qual", "quais", "quant", "como", "quem", "o que", "que cor", "por que", "descrev"]
+PREFIXO_INSTRUCAO = r"(peca|pede|fala|diga|diz|avisa|manda|orienta) (pra|para|a)?\s*(ela|ele)?\b"
+CHAVES_INSTRUCAO = [PREFIXO_INSTRUCAO]
+CHAVES_TEMPO = ["quanto tempo", "quando", "que horas", "faz tempo"]
+CHAVES_QUANTIDADE = ["quant(o|a)s\\b"]
+CHAVES_ABERTA = ["qual", "quais", "como", "quem", "o que", "que cor", "por que", "descrev"]
 
 
 def _sem_acento(texto: str) -> str:
@@ -132,10 +140,23 @@ def _casa(normal: str, chaves: list) -> bool:
     return any(re.search(r"\b(?:" + chave + ")", normal) for chave in chaves)
 
 
+def _ordem_curta(pergunta: str) -> str:
+    """'peça pra ela sair de casa' -> 'Sair de casa.' (tira o 'peça pra ela')."""
+    normal = _sem_acento(pergunta.strip())
+    m = re.match(PREFIXO_INSTRUCAO + r"\s*(se\s+)?", normal)
+    resto = pergunta.strip()[m.end():] if m else pergunta.strip()  # sem_acento preserva o tamanho
+    resto = resto.strip(" .?!") or pergunta.strip()
+    return resto[0].upper() + resto[1:] + "."
+
+
 def _fallback(pergunta: str) -> dict:
     normal = _sem_acento(pergunta)
     if _casa(normal, CHAVES_INSTRUCAO):
-        return _mensagem(pergunta, pergunta.strip(), OPCOES_INSTRUCAO)
+        return _mensagem(pergunta, _ordem_curta(pergunta), OPCOES_INSTRUCAO)
+    if _casa(normal, CHAVES_TEMPO):
+        return _mensagem(pergunta, pergunta.strip(), OPCOES_TEMPO)
+    if _casa(normal, CHAVES_QUANTIDADE):
+        return _mensagem(pergunta, pergunta.strip(), OPCOES_QUANTIDADE)
     for catalogo_id, item in CATALOGO.items():
         if _casa(normal, item["chaves"]):
             return _do_catalogo(catalogo_id, pergunta)
@@ -160,33 +181,54 @@ class _Classificacao(BaseModel):
     opcoes: List[_OpcaoGerada] = []
 
 
+def _exemplos_libras() -> str:
+    """Exemplos de estilo da Sofia (contrato/exemplos_libras.json), se o arquivo existir."""
+    try:
+        dados = json.loads((RAIZ / "contrato" / "exemplos_libras.json").read_text(encoding="utf-8"))
+        linhas = []
+        for e in dados.get("pergunta_para_icones", []):
+            rotulos = " / ".join(o["rotulo"] for o in e["opcoes"] if o["id"] != "nao_sei")
+            linhas.append(f'"{e["pergunta"]}" -> "{e["pergunta_simples"]}" ({rotulos})')
+        return "\n".join(linhas)
+    except Exception:
+        return ""
+
+
 _SYSTEM = f"""Você ajuda uma pessoa surda a responder um atendente de emergência (190, 192, 193).
-A pessoa lê português como segunda língua (a primeira é Libras) e pode estar em pânico.
+A pessoa tem a Libras como primeira língua e lê português seguindo a gramática da Libras. Pode estar em pânico.
 Você recebe a fala do atendente e devolve JSON.
 
 Classifique em "tipo":
-- "catalogo": a fala pergunta o mesmo que um item do catálogo abaixo. Preencha "catalogo_id".
+- "catalogo": a fala pergunta EXATAMENTE o mesmo que um item do catálogo abaixo. Preencha "catalogo_id".
+  Se a fala for mais específica ("o fogo chegou no 2º andar?" não é "Fogo aumentando?"), use "nova".
 - "instrucao": o atendente quer que a pessoa FAÇA algo ("peça pra ela sair de casa", "fala pra ele se trancar").
-- "aberta": a resposta não cabe em opções (nome, descrição, o que aconteceu, cor, idade).
-- "nova": pergunta de resposta curta que não está no catálogo.
+- "aberta": a resposta não cabe em opções (nome, descrição de pessoa, cor, o que aconteceu).
+- "nova": pergunta de resposta curta fora do catálogo, inclusive quantidade ("quantas pessoas?")
+  e tempo ("há quanto tempo?").
 
 Catálogo:
 {chr(10).join(f"- {cid}: {item['pergunta']}" for cid, item in CATALOGO.items())}
 
-"pergunta_simples" (sempre preencher):
-- No máximo 6 palavras, ordem direta, palavras do dia a dia, sem gíria, sem negação.
-- Fale direto com a pessoa ("você"), nunca "ela" ou "a vítima" quando se refere a quem está no celular.
-- Em "instrucao", use o imperativo: "Saia da casa.", "Tranque a porta.".
+"pergunta_simples" (sempre preencher), no estilo que a pessoa lê melhor:
+- No máximo 5 palavras. Uma ideia por pergunta.
+- Palavras concretas e frequentes; sem termo técnico, gíria, voz passiva, conectivo ou oração subordinada.
+- A palavra interrogativa pode ir no fim ("Aconteceu quando?"). Palavra de tempo no início ("Agora ele lá?").
+- Fale com a pessoa ("você"). Quem está ferido ou desmaiado é "pessoa", não "vítima".
+- Em "instrucao": ordem curta, sem "por favor" ("Sair casa.", "Longe fogo. Elevador não.").
 - Nunca acrescente fatos que o atendente não disse.
 
-"opcoes": só para "nova". De 2 a 3 opções, cada uma com id em snake_case, UM emoji e rótulo de até 3 palavras.
+"opcoes": só para "nova". De 2 a 3 opções, cada uma com id em snake_case, UM emoji e rótulo de 1 ou 2 palavras.
+Quantidade: números ("1", "2", "Mais"). Tempo: "Agora", "Minutos", "Horas".
 Não inclua "não sei" nem "não entendi" (o app já tem). Para os outros tipos, deixe vazio.
 
-Exemplos:
+Exemplos de classificação:
 "o cara tá armado?" -> {{"tipo":"catalogo","catalogo_id":"agressor_armado","pergunta_simples":"Ele tem arma?"}}
-"peça pra ela sair de casa" -> {{"tipo":"instrucao","pergunta_simples":"Saia da casa."}}
-"qual o nome dela?" -> {{"tipo":"aberta","pergunta_simples":"Qual é o seu nome?"}}
+"peça pra ela sair de casa" -> {{"tipo":"instrucao","pergunta_simples":"Sair casa."}}
+"qual o nome dela?" -> {{"tipo":"aberta","pergunta_simples":"Seu nome qual?"}}
 "ele bebeu?" -> {{"tipo":"nova","pergunta_simples":"Ele bebeu álcool?","opcoes":[{{"id":"bebeu","icone":"🍺","rotulo":"Bebeu"}},{{"id":"nao_bebeu","icone":"🚫","rotulo":"Não bebeu"}}]}}
+
+Exemplos de estilo (fala -> pergunta_simples, opções):
+{_exemplos_libras()}
 """
 
 
@@ -263,6 +305,16 @@ def pergunta_para_icones(pergunta: str, caso: dict) -> dict:
     return _fallback(pergunta)
 
 
+def texto_para_frase(texto: str, caso: dict, pergunta: str = "") -> str:
+    """Texto livre digitado pela pessoa -> frase clara, em 3ª pessoa, para a IA falar. MOCK.
+
+    `pergunta` = pergunta original do atendente (vazia se não houver). Serve para saber
+    de quem a pessoa está falando quando ela omite o sujeito (ex.: "respirar pouco").
+    Sem prefixo: o agente já diz "Ela respondeu: ..." antes.
+    """
+    return texto.strip()
+
+
 def _aquecer() -> None:
     """Abre a conexão com o Gemini ao subir o backend: a 1ª chamada fria passa de 2 s."""
     try:
@@ -275,16 +327,11 @@ if os.getenv("GEMINI_API_KEY") and os.getenv("GEMINI_AQUECER", "1") == "1":
     _executor.submit(_aquecer)
 
 
-def texto_para_frase(texto: str, caso: dict) -> str:
-    """Texto livre digitado pela pessoa -> frase clara para a IA falar. MOCK."""
-    return f"A pessoa escreveu: {texto.strip()}"
-
-
 if __name__ == "__main__":
     # Teste rápido: python traducao.py "o cara tá armado?" "peça pra ela sair de casa"
-    import json
     import sys
 
+    time.sleep(3)  # espera o aquecimento, como acontece com o backend no ar
     for p in sys.argv[1:] or ["o cara tá armado?"]:
         t = time.perf_counter()
         r = pergunta_para_icones(p, {})
