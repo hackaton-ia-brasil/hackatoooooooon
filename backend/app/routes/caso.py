@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException
 
 from app import store
 from app.models import Caso, CasoEntrada
-from app.services import acompanhar, elevenlabs
+from app.services import acompanhar, elevenlabs, tempos, triagem
 from app.services.estados import ESTADOS, mudar_estado
 from app.services.seguranca import NumeroProibido
 
@@ -30,8 +30,29 @@ def _pegar_caso(caso_id: str) -> Caso:
 @router.post("/casos", response_model=Caso)
 async def criar_caso(dados: CasoEntrada):
     caso = Caso(id=_novo_id(), **dados.model_dump())
+    caso.linha_do_tempo["montado"] = caso.criado_em
     store.casos[caso.id] = caso
     return caso
+
+
+@router.get("/triagem/{tipo}")
+async def perguntas_triagem(tipo: str):
+    """Perguntas para a pessoa responder ANTES de ligar (vão em "triagem" no POST /casos)."""
+    if tipo not in triagem.PERGUNTAS:
+        raise HTTPException(404, f"tipo inválido. Use um destes: {', '.join(triagem.PERGUNTAS)}")
+    return triagem.perguntas(tipo)
+
+
+@router.get("/tempos")
+async def tempos_geral():
+    """Médias de tempo de todas as ligações desde que o backend subiu."""
+    return tempos.geral(list(store.casos.values()))
+
+
+@router.get("/casos/{caso_id}/tempos")
+async def tempos_do_caso(caso_id: str):
+    """Quanto tempo cada etapa da ligação levou (a partir de "ligando")."""
+    return tempos.do_caso(_pegar_caso(caso_id))
 
 
 @router.get("/casos/{caso_id}", response_model=Caso)

@@ -65,6 +65,7 @@ def criar_e_ligar(client) -> str:
         "referencia": "em frente à catedral",
         "lat": "",
         "lon": "",
+        "triagem": "",
     }
     return caso["id"]
 

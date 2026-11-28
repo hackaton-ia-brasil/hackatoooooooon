@@ -23,6 +23,10 @@ Docs interativas: http://localhost:8000/docs · ngrok: `ngrok http 8000` → col
 Sem elas, fica em modo stub e devolve o que seria enviado (+ `faltando_no_env`). Sempre disca só `NUMERO_CENTRAL_TESTE`.
 Os testes (`cd backend && pytest`) nunca ligam de verdade.
 
+## Ligação rápida (triagem + medição)
+- **Antes de ligar:** o app pega `GET /triagem/{tipo}` (3 perguntas por serviço, em ícones) e manda as respostas em `POST /casos` no campo `triagem` ([contrato/caso.json](contrato/caso.json)). O agente já fala essas respostas junto com o endereço; se o atendente perguntar de novo, `perguntar_pessoa` responde na hora, sem parar a ligação.
+- **Medição:** `GET /casos/{id}/tempos` mostra quanto levou até atender, até repassar os dados, até confirmar o socorro e quanto tempo a ligação ficou parada em cada pergunta ([contrato/tempos.json](contrato/tempos.json)). `GET /tempos` traz as médias de todas as ligações desde que o backend subiu.
+
 ## Frontend (React + Vite)
 ```bash
 cd frontend
