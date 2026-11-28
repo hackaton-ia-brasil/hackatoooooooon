@@ -17,9 +17,16 @@ const STATUS_INICIAL: StatusLigacao = {
   caiu: false,
 };
 
+function servicoDaUrl(): Servico | null {
+  const s = new URLSearchParams(location.search).get("servico");
+  return s === "policia" || s === "bombeiros" || s === "samu" ? s : null;
+}
+
+const SERVICO_INICIAL = servicoDaUrl();
+
 export default function App() {
-  const [tela, setTela] = useState<Tela>("servico");
-  const [servico, setServico] = useState<Servico>("samu");
+  const [tela, setTela] = useState<Tela>(SERVICO_INICIAL ? "endereco" : "servico");
+  const [servico, setServico] = useState<Servico>(SERVICO_INICIAL ?? "samu");
   const [local, setLocal] = useState<Local | null>(null);
   const [status, setStatus] = useState<StatusLigacao>(STATUS_INICIAL);
   const [pergunta, setPergunta] = useState<Pergunta | null>(null);
