@@ -339,6 +339,31 @@ def test_triagem_durante_a_chamada_vai_para_o_agente_quando_atende(client):
         }
 
 
+def test_pre_triagem_tem_limite_de_perguntas(client):
+    """Pergunta nova além do limite é ignorada, mas trocar resposta já guardada continua valendo."""
+    from app.routes.ws import LIMITE_PERGUNTAS
+
+    caso_id = criar_e_ligar(client)
+
+    def pre_triagem():
+        return client.get(f"/casos/{caso_id}").json()["pre_triagem"]
+
+    with client.websocket_connect(f"/ws/{caso_id}") as ws:
+        ws.receive_json()
+        for i in range(LIMITE_PERGUNTAS + 5):
+            ws.send_json({"tipo": "pre_resposta", "pergunta_id": f"p{i}", "pergunta": f"P{i}?", "rotulo": "Sim"})
+        ws.send_json({"tipo": "pre_resposta", "pergunta_id": "p0", "pergunta": "P0?", "rotulo": "Não"})
+        for _ in range(100):
+            if pre_triagem().get("p0", {}).get("resposta") == "Não":
+                break
+            time.sleep(0.01)
+
+    guardadas = pre_triagem()
+    assert len(guardadas) == LIMITE_PERGUNTAS
+    assert f"p{LIMITE_PERGUNTAS}" not in guardadas
+    assert guardadas["p0"]["resposta"] == "Não"
+
+
 @pytest.fixture
 def twilio_falsa(monkeypatch):
     """Chaves falsas da Twilio e rede trocada: guarda cada pedido de desligar."""

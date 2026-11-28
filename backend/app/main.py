@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.routes import caso, geocode, tools, ws
+from app.routes import caso, central, geocode, tools, ws
 
 app = FastAPI(title="Socorro Surdos")
 
@@ -28,6 +28,7 @@ app.include_router(caso.router)
 app.include_router(ws.router)
 app.include_router(tools.router)
 app.include_router(geocode.router)
+app.include_router(central.router)
 
 
 PASTA_APP = Path(__file__).resolve().parents[2] / "frontend" / "dist"

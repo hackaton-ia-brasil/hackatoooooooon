@@ -18,14 +18,19 @@ router = APIRouter()
 
 TIPOS_RESPOSTA = {"opcao", "texto", "nao_entendi"}
 LIMITE_TEXTO = 200
+LIMITE_PERGUNTAS = 20  # o app tem no máximo 4; o resto seria lixo que o agente leria em voz alta
 
 
 def guardar_pre_resposta(caso, msg: dict) -> None:
-    """Guarda uma resposta da triagem feita durante a chamada. Ignora mensagem incompleta."""
+    """Guarda uma resposta da triagem feita durante a chamada. Ignora mensagem incompleta
+    e pergunta nova depois de LIMITE_PERGUNTAS (trocar resposta já guardada continua valendo)."""
     pergunta_id, pergunta, rotulo = msg.get("pergunta_id"), msg.get("pergunta"), msg.get("rotulo")
     if not all(isinstance(v, str) and v.strip() for v in (pergunta_id, pergunta, rotulo)):
         return
-    caso.pre_triagem[pergunta_id[:LIMITE_TEXTO]] = PreResposta(
+    pergunta_id = pergunta_id[:LIMITE_TEXTO]
+    if pergunta_id not in caso.pre_triagem and len(caso.pre_triagem) >= LIMITE_PERGUNTAS:
+        return
+    caso.pre_triagem[pergunta_id] = PreResposta(
         pergunta=pergunta[:LIMITE_TEXTO], resposta=rotulo[:LIMITE_TEXTO])
 
 
