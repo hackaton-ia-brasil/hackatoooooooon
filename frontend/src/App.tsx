@@ -8,6 +8,8 @@ import { TelaConversa } from "./telas/TelaConversa";
 import { TelaEndereco } from "./telas/TelaEndereco";
 import { TelaLigando } from "./telas/TelaLigando";
 import { TelaServico } from "./telas/TelaServico";
+import { BotaoVibracao } from "./components/BotaoVibracao";
+import { vibrar, type EventoVibracao } from "./vibracao";
 import type { Local, Pergunta, StatusLigacao, Tela } from "./tipos";
 
 const STATUS_INICIAL: StatusLigacao = {
@@ -39,6 +41,13 @@ export default function App() {
   const [preRespostas, setPreRespostas] = useState<PreResposta[]>([]);
   const preRef = useRef<PreResposta[]>([]);
   const pendentes = useRef<MensagemApp[]>([]);
+  // Vibração começa desligada e nunca vibra na polícia (regras em vibracao.ts).
+  const [vibracaoLigada, setVibracaoLigada] = useState(false);
+  const opcoesVibracao = useRef({ servico, ligada: vibracaoLigada });
+  useEffect(() => {
+    opcoesVibracao.current = { servico, ligada: vibracaoLigada };
+  }, [servico, vibracaoLigada]);
+  const sentir = (evento: EventoVibracao) => vibrar(evento, opcoesVibracao.current);
 
   const enviar = (m: MensagemApp) => {
     if (conexao.current) conexao.current.enviar(m);
@@ -74,9 +83,11 @@ export default function App() {
 
   const aoEvento = useCallback((e: EventoBackend) => {
     if (e.tipo === "pergunta") {
+      sentir("nova_pergunta");
       setPergunta(e);
       return;
     }
+    sentir(e.estado);
     setStatus((s) => {
       const n = { ...s, atual: e.estado };
       if (e.estado === "central_atendeu") n.atendeu = true;
@@ -128,6 +139,7 @@ export default function App() {
   };
 
   const responder = (r: RespostaVitima) => {
+    sentir("toque");
     enviar(r);
     setPergunta(null);
     setEnviada(true);
@@ -183,6 +195,9 @@ export default function App() {
           aoResponder={responder}
           aoTentarDeNovo={() => local && ligar(local)}
         />
+      )}
+      {(tela === "ligando" || tela === "conversa") && (
+        <BotaoVibracao servico={servico} ligada={vibracaoLigada} aoMudar={setVibracaoLigada} />
       )}
     </main>
   );
