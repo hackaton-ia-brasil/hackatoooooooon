@@ -119,6 +119,25 @@ async def perguntar_pessoa(dados: PerguntaEntrada):
     return {"resposta": resposta_em_texto(resposta, msg, caso)}
 
 
+ESTADOS_DO_AGENTE = {"atendeu", "dados_repassados", "socorro_confirmado", "sem_confirmacao"}
+
+
+class EstadoEntrada(BaseModel):
+    caso_id: str
+    estado: str
+
+
+@app.post("/tools/atualizar_estado")
+async def atualizar_estado(dados: EstadoEntrada):
+    """Webhook chamada pelo agente a cada etapa da ligação; repassa o estado ao app."""
+    if dados.estado not in ESTADOS_DO_AGENTE:
+        return {"ok": False, "erro": f"estado inválido; use um de {sorted(ESTADOS_DO_AGENTE)}"}
+    if not pegar_caso(dados.caso_id):
+        return {"ok": False, "erro": "caso não encontrado"}
+    await mudar_estado(dados.caso_id, dados.estado)
+    return {"ok": True}
+
+
 def resposta_em_texto(resposta: dict, pergunta: dict, caso: dict) -> str:
     """Converte a resposta do app numa frase para o agente falar."""
     tipo = resposta.get("tipo")

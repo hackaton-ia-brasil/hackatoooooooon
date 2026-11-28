@@ -11,18 +11,20 @@
    - Corpo JSON: `caso_id` (string) e `pergunta` (string). Descrição da tool em [prompt.md](prompt.md).
    - O backend espera a pessoa por até 20 s. Se o painel tiver opção de tempo limite da tool, coloque **mais que 20 s** (ex.: 25 s).
 5. **Telefone**: importar o número Twilio pela integração nativa e copiar o ID para `ELEVENLABS_PHONE_NUMBER_ID`.
+5b. **Webhook tool `atualizar_estado`**: método `POST`, URL `{PUBLIC_BASE_URL}/tools/atualizar_estado`, corpo JSON com `caso_id` (string) e `estado` (string). Descrição em [prompt.md](prompt.md).
 6. **Encerrar chamada**: ativar a ferramenta de sistema de encerrar a ligação, para o agente desligar no fim.
 
 > Só testar ligando para `NUMERO_CENTRAL_TESTE` (celular da equipe). Nunca disparar chamada pelo painel para outro número.
 
-## Testar a tool sem ligar
+## Testar as tools sem ligar
 
 Com o backend rodando e o app aberto na tela de conversa do caso:
 
 ```bash
-backend/.venv/bin/python agente/simular_tool.py <caso_id> "o agressor está armado?"
+backend/.venv/bin/python agente/simular_tool.py perguntar <caso_id> "o agressor está armado?"
+backend/.venv/bin/python agente/simular_tool.py estado <caso_id> atendeu
 # ou contra o ngrok:
-backend/.venv/bin/python agente/simular_tool.py <caso_id> "ela está respirando?" --url https://xxxx.ngrok-free.app
+backend/.venv/bin/python agente/simular_tool.py perguntar <caso_id> "ela está respirando?" --url https://xxxx.ngrok-free.app
 ```
 
-Imprime o que o agente receberia (`{"resposta": ...}`) e quanto tempo levou.
+Imprime o que o agente receberia e quanto tempo levou.
