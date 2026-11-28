@@ -1,6 +1,6 @@
 declare global {
   interface Window {
-    VLibras?: { Widget: new (path: string) => unknown };
+    VLibras?: { Widget: new (opcoes: { rootPath: string; avatar?: string }) => unknown };
     VLibrasWidget?: { open?: () => void };
   }
 }
@@ -33,7 +33,7 @@ export function carregarVLibras() {
   s.async = true;
   s.onload = () => {
     try {
-      new window.VLibras!.Widget(RAIZ);
+      new window.VLibras!.Widget({ rootPath: RAIZ, avatar: "hosana" });
       setTimeout(() => {
         window.VLibrasWidget?.open?.();
         aguardarPlayer();

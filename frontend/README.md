@@ -63,4 +63,4 @@ Respostas do app:
 ## Localização e VLibras
 
 - GPS com limite de 5 s; se falhar ou for negado, usa o endereço de demonstração (Av. Epitácio Pessoa, 1000, Tambaú). Endereço via Nominatim; mapa Leaflet + OpenStreetMap.
-- VLibras: widget oficial (`vlibras-plugin.js`), aberto automaticamente e posicionado sobre o `LibrasPanel` de cada tela. A tradução é disparada por um clique sintético no texto do painel. Os outros cliques do app são marcados para o widget ignorar, então os botões funcionam com um toque. Se o VLibras não carregar, o painel mostra só a mão e o texto.
+- VLibras: widget oficial (`vlibras-plugin.js`) com a avatar Hosana, aberto automaticamente e posicionado sobre o `LibrasPanel` de cada tela. A tradução é disparada por um clique sintético no texto do painel. Os outros cliques do app são marcados para o widget ignorar, então os botões funcionam com um toque. Se o VLibras não carregar, o painel mostra só a mão e o texto.
