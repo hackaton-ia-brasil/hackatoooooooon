@@ -1,6 +1,8 @@
 """WebSocket do app da vítima.
 
 App -> backend:  {"tipo":"opcao","id":"..."} | {"tipo":"texto","texto":"..."} | {"tipo":"nao_entendi"}
+                 | {"tipo":"pre_resposta","pergunta_id":"...","pergunta":"...","id":"...","rotulo":"..."}
+                   (triagem respondida enquanto a ligação chama; fica guardada no caso)
 Backend -> app:  {"tipo":"pergunta", ...}  | {"tipo":"estado","estado":"..."}
 """
 import json
@@ -8,11 +10,22 @@ import json
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app import store
+from app.models import PreResposta
 from app.services import espera
 
 router = APIRouter()
 
 TIPOS_RESPOSTA = {"opcao", "texto", "nao_entendi"}
+LIMITE_TEXTO = 200
+
+
+def guardar_pre_resposta(caso, msg: dict) -> None:
+    """Guarda uma resposta da triagem feita durante a chamada. Ignora mensagem incompleta."""
+    pergunta_id, pergunta, rotulo = msg.get("pergunta_id"), msg.get("pergunta"), msg.get("rotulo")
+    if not all(isinstance(v, str) and v.strip() for v in (pergunta_id, pergunta, rotulo)):
+        return
+    caso.pre_triagem[pergunta_id[:LIMITE_TEXTO]] = PreResposta(
+        pergunta=pergunta[:LIMITE_TEXTO], resposta=rotulo[:LIMITE_TEXTO])
 
 
 @router.websocket("/ws/{caso_id}")
@@ -34,7 +47,11 @@ async def ws_vitima(websocket: WebSocket, caso_id: str):
                 msg = json.loads(bruto)
             except json.JSONDecodeError:
                 continue  # ignora lixo
-            if isinstance(msg, dict) and msg.get("tipo") in TIPOS_RESPOSTA:
+            if not isinstance(msg, dict):
+                continue
+            if msg.get("tipo") == "pre_resposta":
+                guardar_pre_resposta(caso, msg)
+            elif msg.get("tipo") in TIPOS_RESPOSTA:
                 espera.resolver(caso_id, msg)
     except WebSocketDisconnect:
         pass

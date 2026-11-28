@@ -1,4 +1,5 @@
 """Teste do fluxo completo: caso -> ligar -> WebSocket -> tool -> resposta."""
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -208,7 +209,7 @@ def test_agente_atualiza_estado(client):
     with client.websocket_connect(f"/ws/{caso_id}") as ws:
         ws.receive_json()
         r = client.post("/tools/atualizar_estado", json={"caso_id": caso_id, "estado": "atendeu"})
-        assert r.json() == {"ok": True}
+        assert r.json() == {"ok": True, "triagem_durante_chamada": ""}
         assert ws.receive_json() == {"tipo": "estado", "estado": "atendeu"}
 
     # "ligando" é do backend, não do agente
@@ -224,7 +225,7 @@ def test_estado_so_anda_para_frente(client):
     def estado(e):
         return client.post("/tools/atualizar_estado", json={"caso_id": caso_id, "estado": e}).json()
 
-    assert estado("atendeu") == {"ok": True}
+    assert estado("atendeu") == {"ok": True, "triagem_durante_chamada": ""}
     assert estado("socorro_confirmado") == {"ok": True}
     # depois de um estado final, nada volta atrás nem troca de final
     assert estado("atendeu")["ignorado"]
@@ -308,3 +309,28 @@ def test_ligar_duas_vezes_nao_faz_outra_ligacao(client, elevenlabs_falsa):
     assert client.post(f"/casos/{caso_id}/ligar").status_code == 409
     assert len(pedidos) == 1
     assert client.get(f"/casos/{caso_id}").json()["estado"] == "atendeu"
+
+
+def test_triagem_durante_a_chamada_vai_para_o_agente_quando_atende(client):
+    """O app responde a triagem enquanto a ligação chama; o agente recebe tudo no "atendeu"."""
+    caso_id = criar_e_ligar(client)
+    with client.websocket_connect(f"/ws/{caso_id}") as ws:
+        ws.receive_json()
+        pre = {"tipo": "pre_resposta", "pergunta": "A pessoa está respirando?"}
+        ws.send_json({**pre, "pergunta_id": "samu_respirando", "id": "sim", "rotulo": "Sim"})
+        ws.send_json({**pre, "pergunta_id": "samu_respirando", "id": "nao", "rotulo": "Não"})  # mudou de ideia
+        ws.send_json({"tipo": "pre_resposta", "pergunta_id": "samu_sangue", "pergunta": "Tem sangue?",
+                      "id": "sim", "rotulo": "Sim"})
+        ws.send_json({"tipo": "pre_resposta", "pergunta_id": "incompleta"})  # ignorada
+        ws.send_json({"tipo": "pre_resposta", "pergunta_id": "x", "pergunta": "Teste?", "rotulo": 3})  # ignorada
+        # espera o backend ler as mensagens (o WebSocket não responde pre_resposta)
+        for _ in range(100):
+            if len(client.get(f"/casos/{caso_id}").json()["pre_triagem"]) == 2:
+                break
+            time.sleep(0.01)
+
+        r = client.post("/tools/atualizar_estado", json={"caso_id": caso_id, "estado": "atendeu"})
+        assert r.json() == {
+            "ok": True,
+            "triagem_durante_chamada": "A pessoa está respirando? Não. Tem sangue? Sim.",
+        }
