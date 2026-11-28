@@ -15,3 +15,6 @@ PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "")
 
 # Quanto tempo a webhook tool espera a pessoa responder no app.
 TIMEOUT_RESPOSTA_S = float(os.getenv("TIMEOUT_RESPOSTA_S", "20"))
+
+# "telefone" (Twilio, padrão) ou "navegador" (plano B: a central atende em /central, sem Twilio).
+MODO_LIGACAO = os.getenv("MODO_LIGACAO", "telefone").strip().lower()
