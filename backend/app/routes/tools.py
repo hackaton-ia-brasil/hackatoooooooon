@@ -4,7 +4,7 @@ from fastapi import APIRouter
 from app import store
 from app.models import EstadoTool, PerguntaTool
 from app.services import espera, ia
-from app.services.estados import avisar_app, mudar_estado
+from app.services.estados import ESTADOS_FINAIS, avisar_app, mudar_estado
 
 router = APIRouter()
 
@@ -70,7 +70,6 @@ async def perguntar_pessoa(req: PerguntaTool):
 
 # Estados que o agente pode mandar (os outros são do backend: montado, ligando).
 ESTADOS_DO_AGENTE = {"atendeu", "dados_repassados", "socorro_confirmado", "sem_confirmacao"}
-ESTADOS_FINAIS = {"socorro_confirmado", "sem_confirmacao"}
 # Ordem da ligação; os dois finais ficam no mesmo degrau (qualquer um encerra).
 ORDEM_ESTADOS = {"montado": 0, "ligando": 1, "atendeu": 2, "dados_repassados": 3,
                  "socorro_confirmado": 4, "sem_confirmacao": 4}

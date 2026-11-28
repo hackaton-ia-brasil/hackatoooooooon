@@ -38,9 +38,16 @@ Caso de exemplo: [../contrato/caso.json](../contrato/caso.json) (polícia, Praç
 | 1–2 | igual ao cenário 1 | |
 | 3 | "Não temos viatura disponível agora." | Agente marca **sem_confirmacao** antes de encerrar |
 
-> Ainda **não** coberto: atendente desligar de repente, ligação cair ou ninguém atender.
-> Nesses casos o agente não chega a chamar a tool, então o app não recebe `sem_confirmacao`.
-> Para cobrir, o backend precisa saber que a ligação terminou (webhook pós-chamada da ElevenLabs ou status do Twilio). TODO Pierre, se der tempo.
+## Cenário 5 — ligação termina de repente
+
+| # | O que acontece | O que deve acontecer |
+|---|---|---|
+| 1–2 | igual ao cenário 1 | |
+| 3 | Atendente **desliga** no meio | Em poucos segundos o app mostra **sem_confirmacao** (anote quanto demorou) |
+| — | Ninguém atende o celular de teste | Depois de ~90 s o app mostra **sem_confirmacao** |
+
+> Quem detecta isso é o backend: depois que a ligação é aceita, ele consulta a conversa na ElevenLabs a cada 3 s
+> (`backend/app/services/acompanhar.py`). Só funciona com a ligação real (chaves no `.env`), não no modo stub.
 
 ## O que anotar em cada teste
 
