@@ -17,6 +17,13 @@ from seguranca import NumeroProibido, validar_numero_para_ligar
 app = FastAPI(title="Socorro Surdos")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
+# Como o agente fala cada tipo de serviço (vai como dynamic variable "servico").
+SERVICO_FALADO = {
+    "policia": "ajuda da polícia",
+    "bombeiro": "ajuda dos bombeiros",
+    "samu": "uma ambulância do SAMU",
+}
+
 # caso_id -> WebSocket do app aberto para aquele caso
 conexoes: dict[str, WebSocket] = {}
 # caso_id -> Future esperando a resposta da pessoa à pergunta atual
@@ -74,6 +81,7 @@ async def ligar(caso_id: str):
             "dynamic_variables": {
                 "caso_id": caso["id"],
                 "tipo": caso["tipo"],
+                "servico": SERVICO_FALADO[caso["tipo"]],
                 "num_pessoas": caso["num_pessoas"],
                 "endereco": caso["endereco"],
                 "complemento": caso["complemento"],

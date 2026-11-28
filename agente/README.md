@@ -4,7 +4,7 @@
 
 1. **Agente**: criar no ElevenAgents, idioma português, LLM Gemini. Copiar o ID para `ELEVENLABS_AGENT_ID` no `.env`.
 2. **Prompt**: colar a primeira fala e o system prompt de [prompt.md](prompt.md).
-3. **Dynamic variables**: o backend envia `caso_id`, `tipo`, `num_pessoas`, `endereco`, `complemento`, `referencia`, `lat`, `lon`.
+3. **Dynamic variables**: o backend envia `caso_id`, `tipo`, `servico` (ex.: "ajuda da polícia"), `num_pessoas`, `endereco`, `complemento`, `referencia`, `lat`, `lon`.
    Para testar no painel, crie valores de exemplo iguais a [../contrato/caso.json](../contrato/caso.json).
 4. **Webhook tool `perguntar_pessoa`**:
    - Método `POST`, URL `{PUBLIC_BASE_URL}/tools/perguntar_pessoa` (URL do ngrok do backend).
