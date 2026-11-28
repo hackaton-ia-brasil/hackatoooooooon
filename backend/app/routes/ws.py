@@ -1,6 +1,7 @@
 """WebSocket do app da vítima.
 
 App -> backend:  {"tipo":"opcao","id":"..."} | {"tipo":"texto","texto":"..."} | {"tipo":"nao_entendi"}
+                 (as três com "pergunta_id": id da pergunta respondida)
                  | {"tipo":"pre_resposta","pergunta_id":"...","pergunta":"...","id":"...","rotulo":"..."}
                    (triagem respondida enquanto a ligação chama; fica guardada no caso)
 Backend -> app:  {"tipo":"pergunta", ...}  | {"tipo":"estado","estado":"..."}

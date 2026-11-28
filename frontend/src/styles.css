@@ -17,3 +17,6 @@ button { font: inherit; cursor: pointer; border: none; border-radius: 16px; }
 .nao-entendi { width: 100%; margin-top: 12px; padding: 14px; background: #ffd166; font-size: 18px; }
 .aguardando { text-align: center; }
 .voltar { background: transparent; color: #555; margin-top: auto; }
+.vibracao { background: #fff; padding: 10px; font-size: 16px; box-shadow: 0 1px 3px #0002; }
+.vibracao[aria-pressed="true"] { background: #222; color: #fff; }
+.enviado { font-size: 22px; font-weight: 600; }

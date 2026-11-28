@@ -61,7 +61,8 @@ async def _perguntar_ao_app(req: PerguntaTool) -> dict:
     pergunta = await ia.pergunta_para_icones(req.pergunta, caso)
 
     # 2) Cria a espera e manda pro app
-    futuro = espera.criar(caso_id)
+    pergunta["id"] = espera.novo_id()
+    futuro = espera.criar(caso_id, pergunta["id"])
     if not await avisar_app(caso_id, pergunta):
         futuro.cancel()
         store.pendentes.pop(caso_id, None)
