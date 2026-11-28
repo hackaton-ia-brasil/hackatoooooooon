@@ -187,6 +187,16 @@ export default function App() {
     setTela("servico");
   };
 
+  // Fim normal (socorro confirmado): só fecha a conexão. Não desliga o telefone,
+  // para não cortar o atendente; o agente encerra a ligação sozinho.
+  const voltarAoInicio = () => {
+    tentativa.current += 1;
+    clearTimeout(timerEnviada.current);
+    conexao.current?.fechar();
+    conexao.current = null;
+    setTela("servico");
+  };
+
   useEffect(
     () => () => {
       clearTimeout(timerEnviada.current);
@@ -243,6 +253,7 @@ export default function App() {
           aoVibracao={mudarVibracao}
           aoResponder={responder}
           aoTentarDeNovo={() => local && ligar(local)}
+          aoInicio={voltarAoInicio}
         />
       )}
     </main>
