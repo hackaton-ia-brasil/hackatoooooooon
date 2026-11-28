@@ -25,6 +25,7 @@ class Opcao(BaseModel):
 class PerguntaIcones(BaseModel):
     """Pergunta já traduzida para ícones, do jeito que vai pro app."""
     tipo: Literal["pergunta"] = "pergunta"
+    id: str = ""  # a resposta do app volta com pergunta_id = este id
     pergunta_original: str
     pergunta_simples: str
     opcoes: List[Opcao]
