@@ -26,6 +26,7 @@ export default function App() {
   const [enviada, setEnviada] = useState(false);
   const conexao = useRef<Conexao | null>(null);
   const tentativa = useRef(0);
+  const timerEnviada = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (tela !== "endereco" || local) return;
@@ -51,6 +52,7 @@ export default function App() {
 
   const encerrar = () => {
     tentativa.current += 1;
+    clearTimeout(timerEnviada.current);
     conexao.current?.fechar();
     conexao.current = null;
   };
@@ -89,7 +91,8 @@ export default function App() {
     conexao.current?.enviar(r);
     setPergunta(null);
     setEnviada(true);
-    setTimeout(() => setEnviada(false), 2000);
+    clearTimeout(timerEnviada.current);
+    timerEnviada.current = window.setTimeout(() => setEnviada(false), 2000);
   };
 
   const cancelar = () => {
@@ -97,7 +100,13 @@ export default function App() {
     setTela("servico");
   };
 
-  useEffect(() => () => conexao.current?.fechar(), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timerEnviada.current);
+      conexao.current?.fechar();
+    },
+    [],
+  );
 
   return (
     <main className="app">

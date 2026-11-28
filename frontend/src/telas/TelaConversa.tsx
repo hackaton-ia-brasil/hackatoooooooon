@@ -27,7 +27,7 @@ function Chip({ tipo, icone, texto }: { tipo: "verde" | "ambar" | "vermelho"; ic
 
 export function TelaConversa({ servico, status, pergunta, enviada, aoResponder, aoTentarDeNovo }: Props) {
   const [texto, setTexto] = useState("");
-  const [libras, setLibras] = useState<string | null>(null);
+  const [librasSel, setLibrasSel] = useState<{ pid: string; texto: string; n: number } | null>(null);
   const info = SERVICOS[servico];
 
   if (status.caiu) {
@@ -51,6 +51,8 @@ export function TelaConversa({ servico, status, pergunta, enviada, aoResponder, 
     aoResponder({ tipo: "texto", pergunta_id: pergunta.pergunta_id, texto: texto.trim() });
     setTexto("");
   };
+
+  const libras = pergunta && librasSel?.pid === pergunta.pergunta_id ? librasSel : null;
 
   const colunas = pergunta && (pergunta.opcoes.length === 2 || pergunta.opcoes.length === 4) ? 2 : 3;
 
@@ -78,7 +80,11 @@ export function TelaConversa({ servico, status, pergunta, enviada, aoResponder, 
             <p className="rotulo-pequeno">O atendente perguntou:</p>
             <p className="pergunta">{pergunta.pergunta_simples}</p>
           </div>
-          <LibrasPanel key={libras ?? pergunta.pergunta_id} texto={libras ?? pergunta.pergunta_simples} altura={196} />
+          <LibrasPanel
+            key={libras ? `${libras.texto}-${libras.n}` : pergunta.pergunta_id}
+            texto={libras?.texto ?? pergunta.pergunta_simples}
+            altura={196}
+          />
           <div className="grade-opcoes" style={{ gridTemplateColumns: `repeat(${colunas}, 1fr)` }}>
             {pergunta.opcoes.map((o) => {
               const v = visualOpcao(o.icone);
@@ -93,7 +99,9 @@ export function TelaConversa({ servico, status, pergunta, enviada, aoResponder, 
                     </span>
                     <span>{o.rotulo}</span>
                   </button>
-                  <button className="btn-libras" onClick={() => setLibras(o.rotulo)}>
+                  <button className="btn-libras" onClick={() =>
+                      setLibrasSel((a) => ({ pid: pergunta.pergunta_id, texto: o.rotulo, n: (a?.n ?? 0) + 1 }))
+                    }>
                     <Hand size={20} />
                     Libras
                   </button>
