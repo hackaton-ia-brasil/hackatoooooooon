@@ -62,6 +62,10 @@ async def iniciar_ligacao(caso: Caso) -> dict:
     Levanta NumeroProibido se o número não for o de teste, e ErroLigacao se a
     ElevenLabs recusar.
     """
+    # Plano B: sem telefone. A central atende pelo navegador em /central (ver routes/central.py).
+    if config.MODO_LIGACAO == "navegador":
+        return {"stub": False, "modo": "navegador", "central_url": f"{config.PUBLIC_BASE_URL}/central/{caso.id}"}
+
     # Trava de segurança: só o número de teste, nunca emergência real.
     numero = validar_numero_para_ligar(config.NUMERO_CENTRAL_TESTE)
 
