@@ -201,6 +201,7 @@ Você recebe a fala do atendente e devolve JSON.
 Classifique em "tipo":
 - "catalogo": a fala pergunta EXATAMENTE o mesmo que um item do catálogo abaixo. Preencha "catalogo_id".
   Se a fala for mais específica ("o fogo chegou no 2º andar?" não é "Fogo aumentando?"), use "nova".
+  Se pedir QUANTIDADE ("quantas crianças?", "quantos são?"), use "nova" com números, mesmo que o tema esteja no catálogo.
 - "instrucao": o atendente quer que a pessoa FAÇA algo ("peça pra ela sair de casa", "fala pra ele se trancar").
 - "aberta": a resposta não cabe em opções (nome, descrição de pessoa, cor, o que aconteceu).
 - "nova": pergunta de resposta curta fora do catálogo, inclusive quantidade ("quantas pessoas?")
@@ -237,32 +238,39 @@ _executor = ThreadPoolExecutor(max_workers=4)
 
 
 @lru_cache(maxsize=1)
-def _cliente():
+def _clientes() -> list:
+    """Cliente da chave principal e, se houver, da reserva (usada quando a principal dá 429)."""
     from google import genai
 
-    chave = os.getenv("GEMINI_API_KEY")
-    if not chave:
+    chaves = [c for c in (os.getenv("GEMINI_API_KEY"), os.getenv("GEMINI_API_KEY_RESERVA")) if c]
+    if not chaves:
         raise RuntimeError("GEMINI_API_KEY não definida no .env")
     # A API recusa prazo < 10 s, então o limite de GEMINI_TIMEOUT_S é aplicado do nosso lado (_executor).
-    return genai.Client(api_key=chave)
+    return [genai.Client(api_key=c) for c in chaves]
 
 
 def _gemini(system: str, conteudo: str, schema):
     from google.genai import types
 
-    resp = _cliente().models.generate_content(
-        model=GEMINI_MODEL,
-        contents=conteudo,
-        config=types.GenerateContentConfig(
-            system_instruction=system,
-            response_mime_type="application/json",
-            response_schema=schema,
-            temperature=0.1,
-        ),
+    config = types.GenerateContentConfig(
+        system_instruction=system,
+        response_mime_type="application/json",
+        response_schema=schema,
+        temperature=0.1,
     )
-    if resp.parsed is None:
-        raise ValueError(f"Gemini sem JSON válido: {resp.text!r}")
-    return resp.parsed
+    clientes = _clientes()
+    for i, cliente in enumerate(clientes):
+        try:
+            resp = cliente.models.generate_content(model=GEMINI_MODEL, contents=conteudo, config=config)
+        except Exception as e:
+            # 429 = cota por minuto estourada: tenta a próxima chave (o 429 volta rápido, ~0,3 s).
+            if getattr(e, "code", None) == 429 and i + 1 < len(clientes):
+                print("[traducao] 429 na chave principal, tentando a reserva")
+                continue
+            raise
+        if resp.parsed is None:
+            raise ValueError(f"Gemini sem JSON válido: {resp.text!r}")
+        return resp.parsed
 
 
 def _montar(pergunta: str, c: _Classificacao) -> Optional[dict]:
@@ -305,14 +313,65 @@ def pergunta_para_icones(pergunta: str, caso: dict) -> dict:
     return _fallback(pergunta)
 
 
+class _Frase(BaseModel):
+    frase: str
+
+
+def _exemplos_frase() -> str:
+    """Exemplos texto -> frase da Sofia (contrato/exemplos_libras.json), se o arquivo existir."""
+    try:
+        dados = json.loads((RAIZ / "contrato" / "exemplos_libras.json").read_text(encoding="utf-8"))
+        linhas = []
+        for e in dados.get("texto_para_frase", []):
+            p = f'pergunta "{e["pergunta"]}" + ' if e.get("pergunta") else ""
+            linhas.append(f'{p}texto "{e["texto"]}" -> "{e["frase"]}"')
+        return "\n".join(linhas)
+    except Exception:
+        return ""
+
+
+_SYSTEM_FRASE = f"""Uma pessoa surda pede socorro por um app. Ela digitou um texto curto respondendo ao atendente de emergência.
+Ela tem a Libras como primeira língua e escreve português com a gramática da Libras: sem artigos e preposições,
+verbo no infinitivo, sujeito omitido, palavra de tempo no início, "ok" no fim só para fechar, sem acentos.
+Um assistente de voz vai FALAR a sua frase ao atendente, logo depois de dizer "Ela respondeu:".
+
+Reescreva o texto em português padrão, claro, para ser falado:
+1. Terceira pessoa: a pessoa que digitou é "ela" ("eu escondida quarto" -> "Ela está escondida no quarto.").
+2. NÃO INVENTE: só o que está no texto. Não acrescente causa, tempo, quantidade, gravidade nem detalhe.
+3. Se houver duas leituras e o sentido não for claro, escreva a mais literal e curta.
+4. Não adivinhe o tempo verbal. Com palavra de tempo (ontem, agora, já, amanhã), use esse tempo. Sem ela, se o tempo
+   importar, diga as duas leituras ("Ele voltou ou vai voltar; ela não deixou claro.").
+5. Sujeito omitido: se houver pergunta do atendente, o sujeito é quem a pergunta citou; sem pergunta, é a própria pessoa.
+6. "ok" no fim não vira informação.
+7. Uma ou duas frases curtas. Sem prefixo ("Ela respondeu", "A pessoa escreveu").
+
+Exemplos:
+{_exemplos_frase()}
+"""
+
+
 def texto_para_frase(texto: str, caso: dict, pergunta: str = "") -> str:
-    """Texto livre digitado pela pessoa -> frase clara, em 3ª pessoa, para a IA falar. MOCK.
+    """Texto livre digitado pela pessoa -> frase clara, em 3ª pessoa, para a IA falar.
 
     `pergunta` = pergunta original do atendente (vazia se não houver). Serve para saber
     de quem a pessoa está falando quando ela omite o sujeito (ex.: "respirar pouco").
     Sem prefixo: o agente já diz "Ela respondeu: ..." antes.
+    Se o Gemini falhar, devolve o texto como veio (a leitura mais literal possível).
     """
-    return texto.strip()
+    texto = texto.strip()
+    if not texto:
+        return texto
+    conteudo = f'Pergunta do atendente: "{pergunta.strip() or "(nenhuma)"}"\nTexto da pessoa: "{texto}"'
+    try:
+        futuro = _executor.submit(_gemini, _SYSTEM_FRASE, conteudo, _Frase)
+        frase = futuro.result(timeout=GEMINI_TIMEOUT_S).frase.strip()
+        # Frase muito maior que o texto é sinal de que o modelo acrescentou coisa.
+        if frase and len(frase) <= 3 * len(texto) + 60:
+            return frase
+        print(f"[traducao] frase descartada (vazia ou longa demais): {frase!r}")
+    except Exception as e:
+        print(f"[traducao] Gemini falhou na frase, usando o texto literal: {type(e).__name__}: {str(e)[:120]}")
+    return texto
 
 
 def _aquecer() -> None:
