@@ -115,18 +115,27 @@ export function sinalizar(el: HTMLElement | null) {
 
 let painelAtivo: HTMLElement | null = null;
 
+let ultimaPosicao = "";
+
 function posicionar() {
   const raiz = document.documentElement;
   if (!painelAtivo || !painelAtivo.isConnected) {
+    ultimaPosicao = "";
     raiz.classList.remove("vl-com-painel");
     return;
   }
   const r = painelAtivo.getBoundingClientRect();
-  raiz.style.setProperty("--vl-top", `${r.top + 2}px`);
-  raiz.style.setProperty("--vl-left", `${r.left + 2}px`);
-  raiz.style.setProperty("--vl-w", `${r.width - 4}px`);
-  raiz.style.setProperty("--vl-h", `${r.height - 4}px`);
-  raiz.classList.add("vl-com-painel");
+  const valores = [r.top + 2, r.left + 2, r.width - 4, r.height - 4].map((v) => Math.round(v));
+  const chave = valores.join(",");
+  if (chave !== ultimaPosicao) {
+    ultimaPosicao = chave;
+    const [top, left, w, h] = valores;
+    raiz.style.setProperty("--vl-top", `${top}px`);
+    raiz.style.setProperty("--vl-left", `${left}px`);
+    raiz.style.setProperty("--vl-w", `${w}px`);
+    raiz.style.setProperty("--vl-h", `${h}px`);
+  }
+  if (!raiz.classList.contains("vl-com-painel")) raiz.classList.add("vl-com-painel");
 }
 
 let ouvindo = false;
@@ -140,7 +149,7 @@ export function ancorarWidget(el: HTMLElement) {
   }
   const obs = new ResizeObserver(posicionar);
   obs.observe(el);
-  const ciclo = window.setInterval(posicionar, 200);
+  const ciclo = window.setInterval(posicionar, 250);
   posicionar();
   return () => {
     obs.disconnect();

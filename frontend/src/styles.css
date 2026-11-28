@@ -854,3 +854,5 @@ a.btn-secundario { color: var(--text); text-decoration: none; }
 }
 
 .credito { font-size: 11px; color: var(--text-2); text-align: center; line-height: 1.3; }
+
+.libras-panel.flexivel { flex: 1 1 200px; max-height: 360px; }

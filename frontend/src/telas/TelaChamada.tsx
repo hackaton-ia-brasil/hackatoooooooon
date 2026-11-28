@@ -178,6 +178,7 @@ export function TelaChamada({
       <div className="tela tela-chamada">
         {cabecalho}
         <LibrasPanel texto="A ligação caiu. Toque para tentar de novo." altura={200}
+          flexivel
           limpo />
         <button className="btn-grande btn-vermelho" onClick={aoTentarDeNovo}>
           <RotateCcw size={40} />
@@ -198,6 +199,7 @@ export function TelaChamada({
           key={librasAtivo ? `${librasAtivo.texto}-${librasAtivo.n}` : pergunta.pergunta_id}
           texto={librasAtivo?.texto ?? pergunta.pergunta_simples}
           altura={200}
+          flexivel
           limpo
         />
         <GradeOpcoes
@@ -230,6 +232,7 @@ export function TelaChamada({
           key={librasAtivo ? `${librasAtivo.texto}-${librasAtivo.n}` : preAtual.id}
           texto={librasAtivo?.texto ?? preAtual.texto}
           altura={200}
+          flexivel
           limpo
         />
         <GradeOpcoes opcoes={preAtual.opcoes} escolhida={retornoPre} aoEscolher={escolherPre} aoLibras={sinalizar} />
@@ -243,6 +246,7 @@ export function TelaChamada({
       <div className="tela tela-chamada">
         {cabecalho}
         <LibrasPanel texto="Estamos ligando. Segure o celular." altura={200}
+          flexivel
           limpo />
         <div className="repassado" aria-label="A central vai saber">
           <span className="mini-icone" style={{ background: info.tint }} title={info.nome}>
@@ -290,6 +294,7 @@ export function TelaChamada({
     <div className="tela tela-chamada">
       {cabecalho}
       <LibrasPanel texto="Aguarde, o atendente está falando" altura={200}
+          flexivel
           limpo />
       <div className="aguarde-chamada">
         <Ear size={40} className="pulsa" />
