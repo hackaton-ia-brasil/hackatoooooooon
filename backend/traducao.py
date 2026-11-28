@@ -2,8 +2,6 @@
 
 TODO (Gustavo): trocar os mocks por chamadas ao Gemini (GEMINI_API_KEY em config.py).
 Contrato da saída de pergunta_para_icones: ver contrato/pergunta.json.
-Estilo de escrita da pessoa surda (gramática da Libras), regras e exemplos para o prompt do Gemini:
-contrato/escrita_libras.md e contrato/exemplos_libras.json.
 """
 
 
@@ -22,11 +20,6 @@ def pergunta_para_icones(pergunta: str, caso: dict) -> dict:
     }
 
 
-def texto_para_frase(texto: str, caso: dict, pergunta: str = "") -> str:
-    """Texto livre digitado pela pessoa -> frase clara, em 3ª pessoa, para a IA falar. MOCK.
-
-    `pergunta` = pergunta original do atendente (vazia se não houver). Serve para saber
-    de quem a pessoa está falando quando ela omite o sujeito (ex.: "respirar pouco").
-    Sem prefixo: o agente já diz "Ela respondeu: ..." antes.
-    """
-    return texto.strip()
+def texto_para_frase(texto: str, caso: dict) -> str:
+    """Texto livre digitado pela pessoa -> frase clara para a IA falar. MOCK."""
+    return f"A pessoa escreveu: {texto.strip()}"
