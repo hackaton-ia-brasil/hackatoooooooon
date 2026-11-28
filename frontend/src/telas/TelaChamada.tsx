@@ -1,4 +1,4 @@
-import { Check, Ear, Hand, MapPin, RotateCcw } from "lucide-react";
+import { Check, Ear, Hand, Home, MapPin, RotateCcw, Truck } from "lucide-react";
 import { BarraControles } from "../components/BarraControles";
 import { useEffect, useRef, useState } from "react";
 import type { Opcao, PreResposta, RespostaVitima, Servico } from "../contrato";
@@ -24,6 +24,7 @@ interface Props {
   aoResponder: (r: RespostaVitima) => void;
   aoCancelar: () => void;
   aoTentarDeNovo: () => void;
+  aoInicio: () => void;
 }
 
 function formatar(ms: number) {
@@ -52,6 +53,7 @@ export function TelaChamada({
   aoResponder,
   aoCancelar,
   aoTentarDeNovo,
+  aoInicio,
 }: Props) {
   const info = SERVICOS[servico];
   const naLinha = status.atendeu || inicio !== null;
@@ -213,6 +215,31 @@ export function TelaChamada({
     );
   }
 
+  // Socorro confirmado e nada mais para responder: fim da ligação, com saída para o início.
+  // "Voltar ao início" não desliga o telefone (não corta o atendente); o agente encerra sozinho.
+  // Se o atendente ainda perguntar algo, a pergunta aparece no lugar desta tela.
+  if (status.confirmado) {
+    return (
+      <div className="tela tela-chamada">
+        {cabecalho}
+        <LibrasPanel texto="O socorro está a caminho." altura={200}
+          flexivel
+          limpo />
+        <div className="fim-ligacao">
+          <span className="bloco-icone" style={{ width: 112, height: 112, background: "var(--green-tint)" }}>
+            <Truck size={72} color="var(--green)" strokeWidth={1.6} />
+          </span>
+          <h1 className="titulo centro">Socorro a caminho</h1>
+          <p className="centro">A central confirmou o envio.</p>
+        </div>
+        <button className="btn-grande btn-verde" onClick={aoInicio}>
+          <Home size={40} />
+          Voltar ao início
+        </button>
+      </div>
+    );
+  }
+
   if (preAtual) {
     return (
       <div className="tela tela-chamada">
@@ -293,12 +320,12 @@ export function TelaChamada({
   return (
     <div className="tela tela-chamada">
       {cabecalho}
-      <LibrasPanel texto="Aguarde, o atendente está falando" altura={200}
+      <LibrasPanel texto="Esperar atendente responder." altura={200}
           flexivel
           limpo />
       <div className="aguarde-chamada">
         <Ear size={40} className="pulsa" />
-        Aguarde, o atendente está falando
+        Esperar atendente responder.
       </div>
       {barra}
     </div>

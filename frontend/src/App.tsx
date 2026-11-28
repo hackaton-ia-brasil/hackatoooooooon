@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { conectar, criarCaso, MOCK, type Conexao } from "./api";
+import { cancelarCaso, conectar, criarCaso, MOCK, type Conexao } from "./api";
 import type { ExtrasEndereco } from "./components/CamposEndereco";
 import type { EventoBackend, MensagemApp, PreResposta, RespostaVitima, Servico } from "./contrato";
 import { enderecoDe, localDemo, obterPosicao, type Posicao } from "./geo";
@@ -37,6 +37,7 @@ export default function App() {
   const [inicio, setInicio] = useState<number | null>(null);
   const conexao = useRef<Conexao | null>(null);
   const tentativa = useRef(0);
+  const casoAtual = useRef<string | null>(null);
   const [preRespostas, setPreRespostas] = useState<PreResposta[]>([]);
   const preRef = useRef<PreResposta[]>([]);
   const pendentes = useRef<MensagemApp[]>([]);
@@ -128,6 +129,9 @@ export default function App() {
     tentativa.current += 1;
     conexao.current?.fechar();
     conexao.current = null;
+    // Fechar o WebSocket não desliga o telefone: o backend precisa desligar na Twilio.
+    if (casoAtual.current) cancelarCaso(casoAtual.current);
+    casoAtual.current = null;
   };
 
   const ligar = async (l: Local) => {
@@ -151,7 +155,11 @@ export default function App() {
         complemento: extrasRef.current.complemento,
         referencia: extrasRef.current.referencia,
       });
-      if (minha !== tentativa.current) return;
+      if (minha !== tentativa.current) {
+        cancelarCaso(caso_id); // cancelou enquanto o caso era criado
+        return;
+      }
+      casoAtual.current = caso_id;
       conexao.current = conectar(
         caso_id,
         servico,
@@ -179,6 +187,15 @@ export default function App() {
 
   const cancelar = () => {
     encerrar();
+    setTela("servico");
+  };
+
+  // Fim normal (socorro confirmado): só fecha a conexão. Não desliga o telefone,
+  // para não cortar o atendente; o agente encerra a ligação sozinho.
+  const voltarAoInicio = () => {
+    tentativa.current += 1;
+    conexao.current?.fechar();
+    conexao.current = null;
     setTela("servico");
   };
 
@@ -227,6 +244,7 @@ export default function App() {
           aoResponder={responder}
           aoCancelar={cancelar}
           aoTentarDeNovo={() => local && ligar(local)}
+          aoInicio={voltarAoInicio}
         />
       )}
     </main>

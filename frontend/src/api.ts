@@ -53,6 +53,14 @@ export async function criarCaso(dados: CriarCasoRequest): Promise<CriarCasoRespo
   return { caso_id: caso.caso_id ?? caso.id };
 }
 
+/** Desliga a ligação no backend (Twilio) e encerra o caso. Não espera resposta: a tela já mudou. */
+export function cancelarCaso(casoId: string) {
+  if (MOCK) return;
+  fetch(`${BASE}/casos/${casoId}/cancelar`, { method: "POST", keepalive: true }).catch((err) =>
+    console.error("cancelar falhou", err),
+  );
+}
+
 function urlWs(casoId: string) {
   if (BASE) return `${BASE.replace(/^http/, "ws")}/ws/${casoId}`;
   const proto = location.protocol === "https:" ? "wss:" : "ws:";

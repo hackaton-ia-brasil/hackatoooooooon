@@ -44,6 +44,8 @@ class Caso(CasoEntrada):
     # Preenchidos quando a ElevenLabs aceita a ligação (para acompanhar o fim dela).
     conversation_id: Optional[str] = None
     call_sid: Optional[str] = None
+    # A pessoa tocou em "Cancelar ligação" (ou outra ligação começou por cima desta).
+    cancelado: bool = False
     # Medição de tempo (GET /casos/{id}/tempos): estado -> time.time() em que entrou nele.
     linha_do_tempo: Dict[str, float] = {}
     perguntas: List[PerguntaMedida] = []

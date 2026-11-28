@@ -28,6 +28,8 @@ A URL fica fixa (`https://<NGROK_DOMAIN>`): é ela que vai nas tools da ElevenLa
 Sem elas, fica em modo stub e devolve o que seria enviado (+ `faltando_no_env`). Sempre disca só `NUMERO_CENTRAL_TESTE`.
 Os testes (`cd backend && pytest`) nunca ligam de verdade.
 
+**Cancelar:** `POST /casos/{id}/cancelar` desliga a ligação pela API da Twilio (precisa de `TWILIO_ACCOUNT_SID` e `TWILIO_AUTH_TOKEN` no `.env`) e marca o caso como `sem_confirmacao`. Como só existe um número de teste, `POST /casos/{id}/ligar` também desliga qualquer outra ligação ainda aberta antes de discar.
+
 ## Ligação rápida (triagem + medição)
 - **Antes de ligar:** o app pega `GET /triagem/{tipo}` (3 perguntas por serviço, em ícones) e manda as respostas em `POST /casos` no campo `triagem` ([contrato/caso.json](contrato/caso.json)). O agente já fala essas respostas junto com o endereço; se o atendente perguntar de novo, o próprio agente responde pelo que está na triagem. Detalhes além dela (tipo, como é, dificuldade) vão para a pessoa por `perguntar_pessoa`.
 - **Triagem durante a chamada:** o app também pode fazer a triagem enquanto a ligação chama, mandando `{"tipo": "pre_resposta", "pergunta_id", "pergunta", "id", "rotulo"}` pelo WebSocket. O backend guarda no caso (a última resposta de cada pergunta vale) e devolve tudo ao agente em `atualizar_estado("atendeu")`, no campo `triagem_durante_chamada`. O que chega depois do atendimento o agente não recebe; daí em diante vale `perguntar_pessoa`.
