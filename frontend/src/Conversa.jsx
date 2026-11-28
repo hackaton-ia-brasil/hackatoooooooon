@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { estadoMock, perguntaMock } from './mock.js'
+import { vibrar } from './vibrar.js'
 
 const ROTULO_ESTADO = {
   montado: 'Pedido montado',
@@ -16,7 +17,18 @@ export default function Conversa({ onVoltar }) {
   const [texto, setTexto] = useState('')
   const [enviado, setEnviado] = useState(null)
 
+  // Vibra a cada mudança de estado da ligação (atendeu, socorro confirmado…)
+  useEffect(() => {
+    vibrar(estado)
+  }, [estado])
+
+  // Vibra quando chega uma pergunta nova do atendente
+  useEffect(() => {
+    if (pergunta) vibrar('nova_pergunta')
+  }, [pergunta])
+
   function responder(resposta) {
+    vibrar('toque')
     // TODO (Luciana): ws.send(JSON.stringify(resposta))
     console.log('resposta →', resposta)
     setEnviado(resposta)
