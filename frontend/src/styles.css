@@ -1,0 +1,19 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f6f6f6; color: #111; }
+main { min-height: 100dvh; padding: 16px; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+button { font: inherit; cursor: pointer; border: none; border-radius: 16px; }
+
+.inicio { justify-content: center; align-items: center; }
+.botao-socorro { width: 240px; height: 240px; border-radius: 50%; background: #d62828; color: #fff; font-size: 28px; font-weight: 700; }
+
+.estado { background: #222; color: #fff; padding: 12px; border-radius: 12px; text-align: center; font-weight: 600; }
+.pergunta { font-size: 28px; text-align: center; margin: 8px 0; }
+.opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.opcao { background: #fff; padding: 20px 8px; font-size: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; box-shadow: 0 1px 3px #0002; }
+.icone { font-size: 48px; }
+.texto-livre { display: flex; gap: 8px; margin-top: 12px; }
+.texto-livre input { flex: 1; padding: 12px; font-size: 18px; border-radius: 12px; border: 1px solid #ccc; }
+.texto-livre button { padding: 0 16px; background: #222; color: #fff; }
+.nao-entendi { width: 100%; margin-top: 12px; padding: 14px; background: #ffd166; font-size: 18px; }
+.aguardando { text-align: center; }
+.voltar { background: transparent; color: #555; margin-top: auto; }

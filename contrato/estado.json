@@ -1,0 +1,5 @@
+{
+  "tipo": "estado",
+  "estado": "ligando",
+  "_valores_possiveis": ["montado", "ligando", "atendeu", "dados_repassados", "socorro_confirmado", "sem_confirmacao"]
+}

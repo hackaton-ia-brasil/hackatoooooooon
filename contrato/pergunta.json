@@ -1,0 +1,11 @@
+{
+  "tipo": "pergunta",
+  "pergunta_original": "o cara tá armado?",
+  "pergunta_simples": "Ele tem arma?",
+  "opcoes": [
+    {"id": "arma", "icone": "🔫", "rotulo": "Tem arma"},
+    {"id": "sem_arma", "icone": "✋", "rotulo": "Sem arma"},
+    {"id": "nao_sei", "icone": "❓", "rotulo": "Não sei"}
+  ],
+  "permite_texto_livre": true
+}
