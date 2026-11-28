@@ -37,7 +37,7 @@ load_dotenv(RAIZ / ".env")
 # 3.5-flash deu 503 (alta demanda) nos testes de 28/11; flash-lite respondeu em ~1 s.
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 # Abaixo dos 3 s da ponte, para sobrar tempo para o fallback.
-GEMINI_TIMEOUT_S = float(os.getenv("GEMINI_TIMEOUT_S", "2.3"))
+GEMINI_TIMEOUT_S = float(os.getenv("GEMINI_TIMEOUT_S", "2.6"))
 
 
 # ---------------------------------------------------------------------------
@@ -106,7 +106,8 @@ CATALOGO = {
     },
 }
 
-PREFIXO_INSTRUCAO = r"(peca|pede|fala|diga|diz|avisa|manda|orienta) (pra|para|a)?\s*(ela|ele)?\b"
+# Verbo de pedido + destinatário ("peça pra ela", "fala pra ele", "manda ela"): só o verbo ("me diz se") não basta.
+PREFIXO_INSTRUCAO = r"(peca|pede|fala|diga|diz|avisa|manda|orienta)\s+(((pra|para|a)\s+)?(ela|ele)|pra|para)\b"
 CHAVES_INSTRUCAO = [PREFIXO_INSTRUCAO]
 CHAVES_TEMPO = ["quanto tempo", "quando", "que horas", "faz tempo"]
 CHAVES_QUANTIDADE = ["quant(o|a)s\\b"]
@@ -123,7 +124,7 @@ def _mensagem(pergunta_original: str, pergunta_simples: str, opcoes: list) -> di
         "tipo": "pergunta",
         "pergunta_original": pergunta_original,
         "pergunta_simples": pergunta_simples,
-        "opcoes": opcoes,
+        "opcoes": [dict(o) for o in opcoes],  # cópia: as listas de opções são compartilhadas
         "permite_texto_livre": True,
     }
 
@@ -140,13 +141,35 @@ def _casa(normal: str, chaves: list) -> bool:
     return any(re.search(r"\b(?:" + chave + ")", normal) for chave in chaves)
 
 
+def _tirar_prefixo(texto: str, padrao: str) -> str:
+    """Remove `padrao` do começo de `texto` (casado sem acento; sem_acento preserva o tamanho)."""
+    m = re.match(padrao, _sem_acento(texto))
+    return texto[m.end():] if m else texto
+
+
+def _maiuscula(texto: str) -> str:
+    return texto[:1].upper() + texto[1:]
+
+
+# Enchimento educado do atendente: "o senhor sabe me dizer se ...", "me diz ...", "por favor, ..."
+ENCHIMENTO = (r"\s*(por favor,?\s*)?((o senhor|a senhora|voce|vc)\s+)?((sabe|consegue|pode)\s+)?"
+              r"((me|nos)\s+)?(dizer|diz|diga|fala|falar|informar|informa)\s+(se\s+)?")
+# Palavras que a gramática da Libras não usa (artigo, preposição); tiradas das ordens curtas.
+FUNCIONAIS = r"\b(o|a|os|as|do|da|dos|das|de|no|na|nos|nas|um|uma|pra|para|ao|aos)\b\s*"
+
+
+def _pergunta_curta(pergunta: str) -> str:
+    """'o senhor sabe me dizer se ele bebeu?' -> 'Ele bebeu?'."""
+    resto = _tirar_prefixo(pergunta.strip(), ENCHIMENTO).strip()
+    return _maiuscula(resto or pergunta.strip())
+
+
 def _ordem_curta(pergunta: str) -> str:
-    """'peça pra ela sair de casa' -> 'Sair de casa.' (tira o 'peça pra ela')."""
-    normal = _sem_acento(pergunta.strip())
-    m = re.match(PREFIXO_INSTRUCAO + r"\s*(se\s+)?", normal)
-    resto = pergunta.strip()[m.end():] if m else pergunta.strip()  # sem_acento preserva o tamanho
-    resto = resto.strip(" .?!") or pergunta.strip()
-    return resto[0].upper() + resto[1:] + "."
+    """'peça para ela se afastar do fogo e não usar o elevador' -> 'Afastar fogo. Não usar elevador.'"""
+    resto = _tirar_prefixo(pergunta.strip(), PREFIXO_INSTRUCAO + r"\s*(se\s+)?").strip(" .?!")
+    partes = [re.sub(FUNCIONAIS, "", p, flags=re.IGNORECASE).strip() for p in re.split(r"\s+e\s+|,\s*", resto)]
+    partes = [_maiuscula(p) for p in partes if p]
+    return ". ".join(partes) + "." if partes else _maiuscula(pergunta.strip())
 
 
 def _fallback(pergunta: str) -> dict:
@@ -154,15 +177,28 @@ def _fallback(pergunta: str) -> dict:
     if _casa(normal, CHAVES_INSTRUCAO):
         return _mensagem(pergunta, _ordem_curta(pergunta), OPCOES_INSTRUCAO)
     if _casa(normal, CHAVES_TEMPO):
-        return _mensagem(pergunta, pergunta.strip(), OPCOES_TEMPO)
+        m = re.search(r"\b(faz|ha|tem) quanto tempo (que )?", normal)
+        if _casa(normal, ["aconteceu", "ocorreu"]):
+            simples = "Aconteceu quando?"
+        elif m and pergunta.strip()[m.end():].strip(" ?"):  # "faz quanto tempo que X?" -> "X desde quando?"
+            simples = _maiuscula(pergunta.strip()[m.end():].strip(" ?")) + " desde quando?"
+        else:
+            simples = _pergunta_curta(pergunta)
+        return _mensagem(pergunta, simples, OPCOES_TEMPO)
     if _casa(normal, CHAVES_QUANTIDADE):
-        return _mensagem(pergunta, pergunta.strip(), OPCOES_QUANTIDADE)
+        return _mensagem(pergunta, _pergunta_curta(pergunta), OPCOES_QUANTIDADE)
     for catalogo_id, item in CATALOGO.items():
         if _casa(normal, item["chaves"]):
             return _do_catalogo(catalogo_id, pergunta)
     if _casa(normal, CHAVES_ABERTA):
-        return _mensagem(pergunta, pergunta.strip(), OPCOES_ABERTA)
-    return _mensagem(pergunta, pergunta.strip(), OPCOES_SIM_NAO)
+        return _mensagem(pergunta, _pergunta_curta(pergunta), OPCOES_ABERTA)
+    return _mensagem(pergunta, _pergunta_curta(pergunta), OPCOES_SIM_NAO)
+
+
+def _frase_literal(texto: str) -> str:
+    """Fallback da frase: o texto como veio, sem o 'eu' (o agente diz 'A pessoa disse que ...')."""
+    sem_eu = re.sub(r"\beu\b\s*", "", texto, flags=re.IGNORECASE).strip()
+    return sem_eu or texto
 
 
 # ---------------------------------------------------------------------------
@@ -234,19 +270,22 @@ Exemplos de estilo (fala -> pergunta_simples, opções):
 
 
 # Roda o Gemini numa thread para poder desistir depois de GEMINI_TIMEOUT_S.
-_executor = ThreadPoolExecutor(max_workers=4)
+_executor = ThreadPoolExecutor(max_workers=8)
 
 
 @lru_cache(maxsize=1)
 def _clientes() -> list:
     """Cliente da chave principal e, se houver, da reserva (usada quando a principal dá 429)."""
     from google import genai
+    from google.genai import types
 
     chaves = [c for c in (os.getenv("GEMINI_API_KEY"), os.getenv("GEMINI_API_KEY_RESERVA")) if c]
     if not chaves:
         raise RuntimeError("GEMINI_API_KEY não definida no .env")
     # A API recusa prazo < 10 s, então o limite de GEMINI_TIMEOUT_S é aplicado do nosso lado (_executor).
-    return [genai.Client(api_key=c) for c in chaves]
+    # Os 10 s aqui só garantem que uma chamada abandonada libera a thread.
+    http = types.HttpOptions(timeout=10_000)
+    return [genai.Client(api_key=c, http_options=http) for c in chaves]
 
 
 def _gemini(system: str, conteudo: str, schema):
@@ -291,7 +330,10 @@ def _montar(pergunta: str, c: _Classificacao) -> Optional[dict]:
         if not id_ or id_ in ids or id_ in ("nao_sei", "nao_entendi") or not o.rotulo.strip():
             continue
         ids.add(id_)
-        opcoes.append(_op(id_, o.icone.strip()[:4] or "▫️", o.rotulo.strip()))
+        icone = o.icone.strip()
+        if not icone or len(icone) > 8:  # vazio ou texto no lugar de emoji
+            icone = "▫️"
+        opcoes.append(_op(id_, icone, o.rotulo.strip()))
     if len(opcoes) < 2:
         return None
     return _mensagem(pergunta, simples, [*opcoes[:3], NAO_SEI])
@@ -333,17 +375,25 @@ def _exemplos_frase() -> str:
 _SYSTEM_FRASE = f"""Uma pessoa surda pede socorro por um app. Ela digitou um texto curto respondendo ao atendente de emergência.
 Ela tem a Libras como primeira língua e escreve português com a gramática da Libras: sem artigos e preposições,
 verbo no infinitivo, sujeito omitido, palavra de tempo no início, "ok" no fim só para fechar, sem acentos.
-Um assistente de voz vai FALAR a sua frase ao atendente, logo depois de dizer "Ela respondeu:".
+Um assistente de voz vai FALAR a sua frase ao atendente, logo depois de dizer "A pessoa disse que".
 
 Reescreva o texto em português padrão, claro, para ser falado:
-1. Terceira pessoa: a pessoa que digitou é "ela" ("eu escondida quarto" -> "Ela está escondida no quarto.").
-2. NÃO INVENTE: só o que está no texto. Não acrescente causa, tempo, quantidade, gravidade nem detalhe.
+1. Terceira pessoa SEM GÊNERO: não se sabe o gênero de quem escreveu. Quando o sujeito é quem escreveu, deixe o
+   sujeito oculto ("eu escondida quarto" -> "Está escondida no quarto."). Quando precisar nomear (posse, objeto,
+   troca de sujeito), use "a pessoa" ("ele bater eu" -> "Ele bateu na pessoa."). Nunca "ela", "ele", "dela", "nela"
+   para quem escreveu. "Ele"/"ela" só para OUTRA pessoa que o texto cita.
+2. NÃO INVENTE E NÃO PERCA: só o que está no texto, mas TUDO o que está no texto. Não acrescente causa, tempo,
+   quantidade, gravidade nem detalhe. Não descarte palavras de conteúdo (parte do corpo, objeto, lugar, quantidade,
+   cor): "marido bater eu cabeca" -> "O marido bateu na cabeça da pessoa.", nunca "O marido bateu na pessoa.".
 3. Se houver duas leituras e o sentido não for claro, escreva a mais literal e curta.
-4. Não adivinhe o tempo verbal. Com palavra de tempo (ontem, agora, já, amanhã), use esse tempo. Sem ela, se o tempo
-   importar, diga as duas leituras ("Ele voltou ou vai voltar; ela não deixou claro.").
-5. Sujeito omitido: se houver pergunta do atendente, o sujeito é quem a pergunta citou; sem pergunta, é a própria pessoa.
+4. Tempo verbal: com palavra de tempo (ontem, agora, já, amanhã), use o tempo indicado. Sem palavra de tempo:
+   agressão, acidente ou ferimento (bater, cair, cortar, atirar, batida) já aconteceu -> passado;
+   movimento ou ameaça (voltar, vir, chegar, fugir, matar) é ambíguo -> diga as duas leituras
+   ("Ele voltou ou vai voltar; não ficou claro.").
+5. Sujeito omitido: se houver pergunta do atendente, o sujeito é quem a pergunta citou; sem pergunta, é quem escreveu
+   (sujeito oculto: "Ainda está com dor no peito.").
 6. "ok" no fim não vira informação.
-7. Uma ou duas frases curtas. Sem prefixo ("Ela respondeu", "A pessoa escreveu").
+7. Uma ou duas frases curtas. Sem prefixo ("A pessoa disse", "A pessoa escreveu").
 
 Exemplos:
 {_exemplos_frase()}
@@ -355,8 +405,8 @@ def texto_para_frase(texto: str, caso: dict, pergunta: str = "") -> str:
 
     `pergunta` = pergunta original do atendente (vazia se não houver). Serve para saber
     de quem a pessoa está falando quando ela omite o sujeito (ex.: "respirar pouco").
-    Sem prefixo: o agente já diz "Ela respondeu: ..." antes.
-    Se o Gemini falhar, devolve o texto como veio (a leitura mais literal possível).
+    Sem prefixo: o agente já diz "A pessoa disse que ..." antes.
+    Se o Gemini falhar, devolve o texto quase como veio (só sem o "eu"; ver _frase_literal).
     """
     texto = texto.strip()
     if not texto:
@@ -371,7 +421,7 @@ def texto_para_frase(texto: str, caso: dict, pergunta: str = "") -> str:
         print(f"[traducao] frase descartada (vazia ou longa demais): {frase!r}")
     except Exception as e:
         print(f"[traducao] Gemini falhou na frase, usando o texto literal: {type(e).__name__}: {str(e)[:120]}")
-    return texto
+    return _frase_literal(texto)
 
 
 def _aquecer() -> None:
