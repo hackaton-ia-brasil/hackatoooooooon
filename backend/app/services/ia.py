@@ -4,6 +4,7 @@ Usa as funções de traducao.py. Se der erro ao importar, se a função demorar
 mais de 3 s ou se der erro, usa os placeholders daqui.
 """
 import asyncio
+import inspect
 import unicodedata
 
 try:
@@ -77,7 +78,8 @@ def placeholder_pergunta(pergunta: str) -> dict:
 
 
 def placeholder_frase(texto: str) -> str:
-    return f"A pessoa escreveu: {texto.strip()}"
+    # Sem prefixo: o agente já fala "Ela respondeu: ..." antes da frase.
+    return texto.strip()
 
 
 # ---------------------------------------------------------------------------
@@ -105,10 +107,21 @@ async def pergunta_para_icones(pergunta: str, caso: dict) -> dict:
     return placeholder_pergunta(pergunta)
 
 
-async def texto_para_frase(texto: str, caso: dict) -> str:
+def _aceita_pergunta(funcao) -> bool:
+    """True se a função do Gustavo aceita o 3º argumento (pergunta)."""
+    try:
+        return len(inspect.signature(funcao).parameters) >= 3
+    except (TypeError, ValueError):
+        return False
+
+
+async def texto_para_frase(texto: str, caso: dict, pergunta: str = "") -> str:
+    """`pergunta` = pergunta original do atendente; ajuda a saber de quem a pessoa
+    fala quando omite o sujeito (ver contrato/escrita_libras.md)."""
     if _real_texto_para_frase is not None:
         try:
-            frase = await _chamar_com_limite(_real_texto_para_frase, texto, caso)
+            args = (texto, caso, pergunta) if _aceita_pergunta(_real_texto_para_frase) else (texto, caso)
+            frase = await _chamar_com_limite(_real_texto_para_frase, *args)
             if isinstance(frase, str) and frase.strip():
                 return frase
         except Exception:

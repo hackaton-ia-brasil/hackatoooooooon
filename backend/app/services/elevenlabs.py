@@ -25,8 +25,9 @@ def variaveis_dinamicas(caso: Caso) -> dict:
         "endereco": caso.endereco,
         "complemento": caso.complemento,
         "referencia": caso.referencia,
-        "lat": caso.lat,
-        "lon": caso.lon,
+        # Sem localização: "" em vez de null (o prompt pula campo vazio).
+        "lat": "" if caso.lat is None else caso.lat,
+        "lon": "" if caso.lon is None else caso.lon,
     }
 
 

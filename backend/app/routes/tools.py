@@ -16,9 +16,12 @@ NAO_ENTENDEU = "nao_entendeu"
 
 
 async def _sem_resposta(caso_id: str) -> dict:
-    """Nunca inventa resposta: marca o caso e devolve sem_resposta."""
-    if caso_id in store.casos:
-        await mudar_estado(caso_id, "sem_confirmacao")
+    """Nunca inventa resposta: devolve sem_resposta.
+
+    Não muda o estado do caso: "sem_confirmacao" significa que a LIGAÇÃO terminou
+    sem socorro confirmado, e quem marca isso é o agente (atualizar_estado).
+    Uma pergunta sem resposta não encerra nada; a ligação continua.
+    """
     return {"resposta": SEM_RESPOSTA}
 
 
@@ -55,7 +58,8 @@ async def perguntar_pessoa(req: PerguntaTool):
         texto = (resposta.get("texto") or "").strip()
         if not texto:
             return await _sem_resposta(caso_id)
-        return {"resposta": await ia.texto_para_frase(texto, caso)}
+        frase = await ia.texto_para_frase(texto, caso, pergunta.get("pergunta_original", req.pergunta))
+        return {"resposta": frase}
 
     # tipo == "opcao": devolve o rótulo da opção escolhida
     escolhida = next((o for o in pergunta["opcoes"] if o["id"] == resposta.get("id")), None)
@@ -66,6 +70,10 @@ async def perguntar_pessoa(req: PerguntaTool):
 
 # Estados que o agente pode mandar (os outros são do backend: montado, ligando).
 ESTADOS_DO_AGENTE = {"atendeu", "dados_repassados", "socorro_confirmado", "sem_confirmacao"}
+ESTADOS_FINAIS = {"socorro_confirmado", "sem_confirmacao"}
+# Ordem da ligação; os dois finais ficam no mesmo degrau (qualquer um encerra).
+ORDEM_ESTADOS = {"montado": 0, "ligando": 1, "atendeu": 2, "dados_repassados": 3,
+                 "socorro_confirmado": 4, "sem_confirmacao": 4}
 
 
 @router.post("/tools/atualizar_estado")
@@ -75,5 +83,10 @@ async def atualizar_estado(req: EstadoTool):
         return {"ok": False, "erro": f"estado inválido; use um de {sorted(ESTADOS_DO_AGENTE)}"}
     if req.caso_id not in store.casos:
         return {"ok": False, "erro": "caso não encontrado"}
+    # Estados só andam para frente; depois de um estado final, nada muda.
+    # (Evita o app voltar para "atendeu" depois de "socorro_confirmado".)
+    atual = store.casos[req.caso_id].estado
+    if atual in ESTADOS_FINAIS or ORDEM_ESTADOS[req.estado] <= ORDEM_ESTADOS[atual]:
+        return {"ok": True, "ignorado": f"o caso já está em {atual}"}
     await mudar_estado(req.caso_id, req.estado)
     return {"ok": True}
