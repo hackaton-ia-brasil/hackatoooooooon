@@ -45,6 +45,7 @@ Os tipos internos do app estão em [`src/contrato.ts`](src/contrato.ts). Em modo
 |---|---|
 | criar caso | `POST /casos` com `{tipo, lat, lon, endereco, complemento, referencia, triagem: []}` (`bombeiros` vira `bombeiro`); resposta `id`. `complemento` e `referencia` só levam o que a pessoa escreveu (vazios se não escreveu) |
 | ligar | `POST /casos/{id}/ligar`, chamado assim que o WebSocket abre (a ligação não espera nada) |
+| cancelar | `POST /casos/{id}/cancelar` ao tocar em "Cancelar ligação" e antes de "Tentar de novo": o backend desliga o telefone na Twilio. Só fechar o WebSocket não desliga |
 | WebSocket | `/ws/{id}` |
 | `central_atendeu` | estado `atendeu` (`montado` é ignorado) |
 | `pergunta_id` | o backend não manda; o app gera um |

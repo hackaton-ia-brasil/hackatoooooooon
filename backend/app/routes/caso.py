@@ -1,12 +1,12 @@
-"""Rotas do caso: criar, consultar, ligar e mudar estado."""
+"""Rotas do caso: criar, consultar, ligar, cancelar e mudar estado."""
 import secrets
 
 from fastapi import APIRouter, HTTPException
 
 from app import store
 from app.models import Caso, CasoEntrada
-from app.services import acompanhar, elevenlabs, tempos, triagem
-from app.services.estados import ESTADOS, mudar_estado
+from app.services import acompanhar, elevenlabs, espera, tempos, triagem, twilio
+from app.services.estados import ESTADOS, ESTADOS_FINAIS, mudar_estado
 from app.services.seguranca import NumeroProibido
 
 router = APIRouter()
@@ -67,6 +67,10 @@ async def ligar(caso_id: str):
         raise HTTPException(409, f"ligação já iniciada (estado: {caso.estado})")
     store.discando.add(caso_id)
     try:
+        # Só existe um número de teste: nunca deixa duas ligações abertas ao mesmo tempo.
+        for outro in list(store.casos.values()):
+            if outro.id != caso_id and _em_andamento(outro):
+                await encerrar(outro)
         ligacao = await elevenlabs.iniciar_ligacao(caso)
     except NumeroProibido as e:
         raise HTTPException(403, str(e))
@@ -74,13 +78,48 @@ async def ligar(caso_id: str):
         raise HTTPException(502, str(e))  # estado continua "montado"
     finally:
         store.discando.discard(caso_id)
-    await mudar_estado(caso_id, "ligando")
     if not ligacao.get("stub"):
         caso.conversation_id = ligacao.get("conversation_id")
         caso.call_sid = ligacao.get("call_sid")
-        if caso.conversation_id:
-            acompanhar.iniciar(caso_id, caso.conversation_id)  # detecta o fim da ligação
+    if caso.cancelado:
+        # A pessoa cancelou enquanto a ElevenLabs discava: desliga na hora.
+        ligacao["desligou"] = await twilio.desligar(caso.call_sid)
+        return ligacao
+    await mudar_estado(caso_id, "ligando")
+    if caso.conversation_id:
+        acompanhar.iniciar(caso_id, caso.conversation_id)  # detecta o fim da ligação
     return ligacao
+
+
+def _em_andamento(caso: Caso) -> bool:
+    """Ligação pedida e ainda não encerrada pelo backend."""
+    return not caso.cancelado and caso.estado != "montado" and caso.estado not in ESTADOS_FINAIS
+
+
+async def encerrar(caso: Caso) -> bool:
+    """Cancela o caso: desliga a ligação (se já existe) e avisa o app. True se a Twilio desligou."""
+    caso.cancelado = True
+    tarefa = store.acompanhamentos.pop(caso.id, None)
+    if tarefa:
+        tarefa.cancel()
+    espera.resolver(caso.id, {"tipo": "desconectado"})  # tool esperando resposta não fica presa
+    desligou = await twilio.desligar(caso.call_sid)
+    if caso.estado not in ESTADOS_FINAIS:
+        await mudar_estado(caso.id, "sem_confirmacao")
+    return desligou
+
+
+@router.post("/casos/{caso_id}/cancelar")
+async def cancelar(caso_id: str):
+    """A pessoa desistiu da ligação: desliga na Twilio e encerra o caso.
+
+    Funciona em qualquer momento: antes de ligar (o /ligar passa a recusar), enquanto
+    a ElevenLabs disca (o /ligar desliga assim que receber o callSid) ou com a
+    ligação em andamento. "desligou" diz se a Twilio confirmou.
+    """
+    caso = _pegar_caso(caso_id)
+    desligou = await encerrar(caso)
+    return {"id": caso_id, "estado": caso.estado, "cancelado": True, "desligou": desligou}
 
 
 @router.post("/casos/{caso_id}/estado/{estado}")
