@@ -1,0 +1,22 @@
+{
+  "name": "Socorro em Libras",
+  "short_name": "Socorro",
+  "description": "Peça socorro sem precisar falar ou ouvir.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F5F7",
+  "theme_color": "#D7263D",
+  "icons": [
+    { "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "SAMU 192", "short_name": "SAMU", "url": "/?servico=samu", "icons": [{ "src": "/icones/atalho-samu.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Polícia 190", "short_name": "Polícia", "url": "/?servico=policia", "icons": [{ "src": "/icones/atalho-policia.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Bombeiros 193", "short_name": "Bombeiros", "url": "/?servico=bombeiros", "icons": [{ "src": "/icones/atalho-bombeiros.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
