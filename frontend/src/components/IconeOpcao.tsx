@@ -1,4 +1,19 @@
-import { Bandage, Check, Crosshair, Flame, Hand, HelpCircle, User, X, type LucideIcon } from "lucide-react";
+import {
+  Bandage,
+  Check,
+  Cloud,
+  Crosshair,
+  DoorClosed,
+  Droplet,
+  EyeOff,
+  Flame,
+  Hand,
+  HelpCircle,
+  User,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 
 interface Visual {
   Icone: LucideIcon;
@@ -21,6 +36,12 @@ const MAPA: Record<string, Visual> = {
   pessoa: { Icone: User, ...AZUL },
   ferido: { Icone: Bandage, ...VERMELHO },
   fogo: { Icone: Flame, ...LARANJA },
+  fumaca: { Icone: Cloud, ...CINZA },
+  eu: { Icone: User, ...AZUL },
+  outra_pessoa: { Icone: Users, ...AZUL },
+  sangue: { Icone: Droplet, ...VERMELHO },
+  escondido: { Icone: EyeOff, ...AZUL },
+  preso: { Icone: DoorClosed, ...LARANJA },
 };
 
 export function visualOpcao(chave: string): Visual {

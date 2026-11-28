@@ -60,3 +60,13 @@ export interface RespostaNaoEntendi {
 }
 
 export type RespostaVitima = RespostaOpcao | RespostaTexto | RespostaNaoEntendi;
+
+export interface PreResposta {
+  tipo: "pre_resposta";
+  pergunta_id: string;
+  pergunta: string;
+  id: string;
+  rotulo: string;
+}
+
+export type MensagemApp = RespostaVitima | PreResposta;

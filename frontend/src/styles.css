@@ -503,3 +503,50 @@ a.btn-secundario { color: var(--text); text-decoration: none; }
 }
 
 .copiado { color: var(--green); font-weight: 700; }
+
+.tela-pre { gap: 12px; }
+
+.faixa-chamando {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: 18px;
+  font-weight: 700;
+}
+
+.ponto-pulsando {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: pulsar-ponto 1.4s ease-in-out infinite;
+}
+
+@keyframes pulsar-ponto {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .35; transform: scale(.8); }
+}
+
+.retorno-pre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  background: var(--green-tint);
+  color: var(--green);
+  border-radius: 24px;
+}
+
+.mini-blocos { row-gap: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ponto-pulsando { animation: none; }
+}
+
+.ligando-compacto .ligando-centro { gap: 10px; padding: 0; }
+.ligando-compacto .circulo-externo { width: 136px; height: 136px; }
+.ligando-compacto .circulo-interno { width: 102px; height: 102px; }
+.ligando-compacto .circulo-interno svg { width: 62px; height: 62px; }
+.ligando-compacto .titulo { font-size: 26px; }

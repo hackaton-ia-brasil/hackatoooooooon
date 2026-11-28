@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { conectar, criarCaso, type Conexao } from "./api";
-import type { EventoBackend, RespostaVitima, Servico } from "./contrato";
+import type { EventoBackend, MensagemApp, PreResposta, RespostaVitima, Servico } from "./contrato";
 import { enderecoDe, localDemo, obterPosicao, type Posicao } from "./geo";
 import { TelaAjuste } from "./telas/TelaAjuste";
 import { TelaConfigurar } from "./telas/TelaConfigurar";
@@ -36,6 +36,25 @@ export default function App() {
   const conexao = useRef<Conexao | null>(null);
   const tentativa = useRef(0);
   const timerEnviada = useRef<number | undefined>(undefined);
+  const [preRespostas, setPreRespostas] = useState<PreResposta[]>([]);
+  const preRef = useRef<PreResposta[]>([]);
+  const pendentes = useRef<MensagemApp[]>([]);
+
+  const enviar = (m: MensagemApp) => {
+    if (conexao.current) conexao.current.enviar(m);
+    else pendentes.current.push(m);
+  };
+
+  const registrarPre = (m: PreResposta) => {
+    preRef.current = [...preRef.current.filter((x) => x.pergunta_id !== m.pergunta_id), m];
+    setPreRespostas(preRef.current);
+    enviar(m);
+  };
+
+  const limparPre = () => {
+    preRef.current = [];
+    setPreRespostas([]);
+  };
 
   const [gps, setGps] = useState<Posicao | null>(null);
 
@@ -78,6 +97,7 @@ export default function App() {
 
   const ligar = async (l: Local) => {
     encerrar();
+    pendentes.current = [...preRef.current];
     const minha = tentativa.current;
     setLocal(l);
     setStatus(STATUS_INICIAL);
@@ -94,10 +114,11 @@ export default function App() {
         endereco_corrigido: l.corrigido,
       });
       if (minha !== tentativa.current) return;
-      conexao.current = conectar(caso_id, aoEvento, () => {
+      conexao.current = conectar(caso_id, servico, aoEvento, () => {
         caiu();
         setTela("conversa");
       });
+      pendentes.current.splice(0).forEach((m) => conexao.current?.enviar(m));
     } catch (err) {
       console.error(err);
       if (minha !== tentativa.current) return;
@@ -107,7 +128,7 @@ export default function App() {
   };
 
   const responder = (r: RespostaVitima) => {
-    conexao.current?.enviar(r);
+    enviar(r);
     setPergunta(null);
     setEnviada(true);
     clearTimeout(timerEnviada.current);
@@ -134,6 +155,7 @@ export default function App() {
         <TelaServico
           aoEscolher={(s) => {
             setServico(s);
+            limparPre();
             setTela("endereco");
           }}
           aoConfigurar={() => setTela("configurar")}
@@ -143,7 +165,15 @@ export default function App() {
         <TelaEndereco local={local} aoSim={() => local && ligar(local)} aoNao={() => setTela("ajuste")} />
       )}
       {tela === "ajuste" && local && gps && <TelaAjuste local={local} gps={gps} aoConfirmar={ligar} />}
-      {tela === "ligando" && local && <TelaLigando servico={servico} local={local} aoCancelar={cancelar} />}
+      {tela === "ligando" && local && (
+        <TelaLigando
+          servico={servico}
+          local={local}
+          respondidas={preRespostas}
+          aoPreResposta={registrarPre}
+          aoCancelar={cancelar}
+        />
+      )}
       {tela === "conversa" && (
         <TelaConversa
           servico={servico}

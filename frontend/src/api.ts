@@ -1,10 +1,10 @@
-import type { CriarCasoRequest, CriarCasoResponse, EventoBackend, RespostaVitima } from "./contrato";
+import type { CriarCasoRequest, CriarCasoResponse, EventoBackend, MensagemApp, Servico } from "./contrato";
 import { conectarMock, criarCasoMock } from "./mock";
 
 export const MOCK = import.meta.env.VITE_MOCK === "true";
 
 export interface Conexao {
-  enviar: (r: RespostaVitima) => void;
+  enviar: (m: MensagemApp) => void;
   fechar: () => void;
 }
 
@@ -21,10 +21,11 @@ export async function criarCaso(dados: CriarCasoRequest): Promise<CriarCasoRespo
 
 export function conectar(
   casoId: string,
+  servico: Servico,
   aoEvento: (e: EventoBackend) => void,
   aoCair: () => void,
 ): Conexao {
-  if (MOCK) return conectarMock(aoEvento);
+  if (MOCK) return conectarMock(servico, aoEvento);
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
   const ws = new WebSocket(`${proto}//${location.host}/ws/casos/${casoId}`);
   const fila: string[] = [];

@@ -1,59 +1,99 @@
-import type { EventoBackend, RespostaVitima } from "./contrato";
+import type { EventoBackend, EventoPergunta, MensagemApp, Servico } from "./contrato";
+import { PRE_TRIAGEM } from "./preTriagem";
 
-const PERGUNTAS: EventoBackend[] = [
-  {
-    tipo: "pergunta",
-    pergunta_id: "p1",
-    pergunta_original: "a pessoa tá respirando?",
-    pergunta_simples: "A pessoa está respirando?",
-    opcoes: [
-      { id: "sim", icone: "sim", rotulo: "Sim" },
-      { id: "nao", icone: "nao", rotulo: "Não" },
-      { id: "nao_sei", icone: "nao_sei", rotulo: "Não sei" },
-    ],
-    permite_texto_livre: true,
-  },
-  {
-    tipo: "pergunta",
-    pergunta_id: "p2",
-    pergunta_original: "ele tá armado?",
-    pergunta_simples: "Ele tem arma?",
-    opcoes: [
-      { id: "arma", icone: "arma", rotulo: "Tem arma" },
-      { id: "sem_arma", icone: "sem_arma", rotulo: "Sem arma" },
-      { id: "nao_sei", icone: "nao_sei", rotulo: "Não sei" },
-    ],
-    permite_texto_livre: true,
-  },
+const ATENDE_EM = Number(import.meta.env.VITE_MOCK_ATENDE_EM ?? 14) || 14;
+
+const OPCOES_SIM_NAO = [
+  { id: "sim", icone: "sim", rotulo: "Sim" },
+  { id: "nao", icone: "nao", rotulo: "Não" },
+  { id: "nao_sei", icone: "nao_sei", rotulo: "Não sei" },
 ];
+
+const NOVA: Record<Servico, EventoPergunta> = {
+  samu: {
+    tipo: "pergunta",
+    pergunta_id: "c_samu_cabeca",
+    pergunta_original: "ela caiu, bateu a cabeça?",
+    pergunta_simples: "A pessoa bateu a cabeça?",
+    opcoes: OPCOES_SIM_NAO,
+    permite_texto_livre: true,
+  },
+  policia: {
+    tipo: "pergunta",
+    pergunta_id: "c_pol_criancas",
+    pergunta_original: "tem criança na casa?",
+    pergunta_simples: "Tem criança aí?",
+    opcoes: OPCOES_SIM_NAO,
+    permite_texto_livre: true,
+  },
+  bombeiros: {
+    tipo: "pergunta",
+    pergunta_id: "c_bomb_gas",
+    pergunta_original: "tem botijão de gás perto?",
+    pergunta_simples: "Tem gás de cozinha perto?",
+    opcoes: OPCOES_SIM_NAO,
+    permite_texto_livre: true,
+  },
+};
 
 export function criarCasoMock(): Promise<{ caso_id: string }> {
   return new Promise((r) => setTimeout(() => r({ caso_id: "mock123" }), 500));
 }
 
-export function conectarMock(aoEvento: (e: EventoBackend) => void) {
+export function conectarMock(servico: Servico, aoEvento: (e: EventoBackend) => void) {
   const timers: number[] = [];
-  let indice = 0;
+  const preRespondidas = new Set<string>();
+  let fila: EventoPergunta[] = [];
+  let atual: EventoPergunta | null = null;
   const agendar = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
 
+  const proxima = (ms: number) => {
+    atual = fila.shift() ?? null;
+    if (atual) {
+      const p = atual;
+      agendar(ms, () => aoEvento(p));
+    } else {
+      agendar(1500, () => aoEvento({ tipo: "estado", estado: "socorro_confirmado" }));
+    }
+  };
+
+  const montarFila = () => {
+    const faltou = PRE_TRIAGEM[servico].find((p) => !preRespondidas.has(p.id));
+    fila = [NOVA[servico]];
+    if (faltou) {
+      fila.push({
+        tipo: "pergunta",
+        pergunta_id: faltou.id,
+        pergunta_original: faltou.texto.toLowerCase(),
+        pergunta_simples: faltou.texto,
+        opcoes: faltou.opcoes,
+        permite_texto_livre: true,
+      });
+    }
+  };
+
+  const atende = ATENDE_EM * 1000;
   agendar(0, () => aoEvento({ tipo: "estado", estado: "ligando" }));
-  agendar(2000, () => aoEvento({ tipo: "estado", estado: "central_atendeu" }));
-  agendar(3000, () => aoEvento({ tipo: "estado", estado: "dados_repassados" }));
-  agendar(5000, () => aoEvento(PERGUNTAS[0]));
+  agendar(atende, () => {
+    montarFila();
+    aoEvento({ tipo: "estado", estado: "central_atendeu" });
+  });
+  agendar(atende + 1000, () => aoEvento({ tipo: "estado", estado: "dados_repassados" }));
+  agendar(atende + 1000, () => proxima(1000));
 
   return {
-    enviar(r: RespostaVitima) {
-      console.log("[mock] resposta", r);
-      if (r.tipo === "nao_entendi") {
-        agendar(1500, () => aoEvento(PERGUNTAS[indice]));
+    enviar(m: MensagemApp) {
+      console.log("[mock] recebeu", m);
+      if (m.tipo === "pre_resposta") {
+        preRespondidas.add(m.pergunta_id);
         return;
       }
-      indice += 1;
-      if (indice < PERGUNTAS.length) {
-        agendar(3000, () => aoEvento(PERGUNTAS[indice]));
-      } else {
-        agendar(1500, () => aoEvento({ tipo: "estado", estado: "socorro_confirmado" }));
+      if (m.tipo === "nao_entendi") {
+        const p = atual;
+        if (p) agendar(1500, () => aoEvento(p));
+        return;
       }
+      proxima(3000);
     },
     fechar() {
       timers.forEach(clearTimeout);
