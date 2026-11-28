@@ -42,8 +42,14 @@ def palavras(texto: str) -> int:
     return len(re.findall(r"\w+", texto))
 
 
-def checar_pergunta(r: dict) -> list[str]:
+def _igual(a: str, b: str) -> bool:
+    return re.sub(r"\W+", " ", a).strip().lower() == re.sub(r"\W+", " ", b).strip().lower()
+
+
+def checar_pergunta(r: dict, pergunta: str = "") -> list[str]:
     problemas = []
+    if pergunta and _igual(r.get("pergunta_simples", ""), pergunta) and palavras(pergunta) > 3:
+        problemas.append("não simplificou (repetiu a pergunta do atendente)")
     if r.get("tipo") != "pergunta":
         problemas.append("tipo != pergunta")
     if "permite_texto_livre" not in r:
@@ -64,8 +70,10 @@ def checar_pergunta(r: dict) -> list[str]:
     return problemas
 
 
-def checar_frase(frase: str) -> list[str]:
+def checar_frase(frase: str, texto: str = "") -> list[str]:
     problemas = []
+    if texto and _igual(frase, texto):
+        problemas.append("não traduziu (devolveu o texto literal: Gemini falhou?)")
     if not frase.strip():
         problemas.append("vazia")
     if "pessoa escreveu" in frase.lower():
@@ -94,7 +102,7 @@ def main() -> int:
     for pergunta, esperado in perguntas:
         r, s, erro = cronometrar(traducao.pergunta_para_icones, pergunta, {})
         tempos.append(s)
-        problemas = [erro] if erro else checar_pergunta(r)
+        problemas = [erro] if erro else checar_pergunta(r, pergunta)
         if s > LIMITE_S:
             problemas.append(f"{s:.1f} s (limite {LIMITE_S:.0f} s)")
         falhas += bool(problemas)
@@ -113,7 +121,7 @@ def main() -> int:
         args = (e["texto"], {}, e.get("pergunta", ""))
         frase, s, erro = cronometrar(traducao.texto_para_frase, *args)
         tempos.append(s)
-        problemas = [erro] if erro else checar_frase(frase)
+        problemas = [erro] if erro else checar_frase(frase, e["texto"])
         if s > LIMITE_S:
             problemas.append(f"{s:.1f} s (limite {LIMITE_S:.0f} s)")
         falhas += bool(problemas)
@@ -130,6 +138,8 @@ def main() -> int:
     print(f"\n{total - falhas}/{total} sem problemas  ·  tempo mediano {tempos[len(tempos) // 2]:.1f} s"
           f"  ·  pior {tempos[-1]:.1f} s")
     print("Regras checadas automaticamente; leia também as frases para ver se o SENTIDO está certo.")
+    print("Atenção: os exemplos de contrato/exemplos_libras.json entram no prompt do Gemini (few-shot);")
+    print("as perguntas EXTRAS são o teste justo. Cada rodada faz ~33 chamadas e gasta cota da chave.")
     return 1 if falhas else 0
 
 
