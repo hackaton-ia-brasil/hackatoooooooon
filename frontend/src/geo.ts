@@ -6,7 +6,7 @@ export interface Posicao {
   lon: number;
 }
 
-export function obterPosicao(limiteMs = 5000): Promise<Posicao | null> {
+export function obterPosicao(limiteMs = 10000): Promise<Posicao | null> {
   return new Promise((resolve) => {
     if (!("geolocation" in navigator)) return resolve(null);
     const t = setTimeout(() => resolve(null), limiteMs);

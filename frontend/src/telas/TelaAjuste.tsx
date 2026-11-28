@@ -1,5 +1,6 @@
 import { Check, Loader, MapPinOff, Navigation, Pencil } from "lucide-react";
 import { useState } from "react";
+import { CamposEndereco, type ExtrasEndereco } from "../components/CamposEndereco";
 import { LibrasPanel } from "../components/LibrasPanel";
 import { Mapa } from "../components/Mapa";
 import { Topo } from "../components/Topo";
@@ -11,10 +12,12 @@ const BRASIL: Posicao = { lat: -14.235, lon: -51.925 };
 interface Props {
   local: Local | null;
   gps: Posicao | null;
+  extras: ExtrasEndereco;
+  aoExtras: (v: ExtrasEndereco) => void;
   aoConfirmar: (l: Local) => void;
 }
 
-export function TelaAjuste({ local, gps, aoConfirmar }: Props) {
+export function TelaAjuste({ local, gps, extras, aoExtras, aoConfirmar }: Props) {
   const inicial = local && local.lat !== null && local.lon !== null ? { lat: local.lat, lon: local.lon } : gps;
   const [pos, setPos] = useState<Posicao>(inicial ?? BRASIL);
   const [movido, setMovido] = useState(false);
@@ -89,6 +92,7 @@ export function TelaAjuste({ local, gps, aoConfirmar }: Props) {
           Escrever o endereço
         </button>
       )}
+      <CamposEndereco valor={extras} aoMudar={aoExtras} />
     </div>
   );
 }

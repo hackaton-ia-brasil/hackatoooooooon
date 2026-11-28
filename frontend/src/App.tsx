@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { conectar, criarCaso, MOCK, type Conexao } from "./api";
+import { cancelarCaso, conectar, criarCaso, MOCK, type Conexao } from "./api";
+import type { ExtrasEndereco } from "./components/CamposEndereco";
 import type { EventoBackend, MensagemApp, PreResposta, RespostaVitima, Servico } from "./contrato";
 import { enderecoDe, localDemo, obterPosicao, type Posicao } from "./geo";
 import { TelaAjuste } from "./telas/TelaAjuste";
@@ -37,6 +38,7 @@ export default function App() {
   const [enviada, setEnviada] = useState(false);
   const conexao = useRef<Conexao | null>(null);
   const tentativa = useRef(0);
+  const casoAtual = useRef<string | null>(null);
   const timerEnviada = useRef<number | undefined>(undefined);
   const [preRespostas, setPreRespostas] = useState<PreResposta[]>([]);
   const preRef = useRef<PreResposta[]>([]);
@@ -60,6 +62,13 @@ export default function App() {
 
   const [gps, setGps] = useState<Posicao | null>(null);
   const [semGps, setSemGps] = useState(false);
+  const [extras, setExtras] = useState<ExtrasEndereco>({ complemento: "", referencia: "" });
+  const extrasRef = useRef(extras);
+
+  const mudarExtras = (v: ExtrasEndereco) => {
+    extrasRef.current = v;
+    setExtras(v);
+  };
   const [vibracao, setVibracao] = useState(false);
   const vibracaoRef = useRef(false);
   const servicoRef = useRef<Servico>(servico);
@@ -76,7 +85,7 @@ export default function App() {
 
   useEffect(() => {
     let ativo = true;
-    obterPosicao(5000)
+    obterPosicao()
       .then((p) => (p ? enderecoDe(p, false) : MOCK ? localDemo() : null))
       .then((l) => {
         if (!ativo) return;
@@ -122,6 +131,9 @@ export default function App() {
     clearTimeout(timerEnviada.current);
     conexao.current?.fechar();
     conexao.current = null;
+    // Fechar o WebSocket não desliga o telefone: o backend precisa desligar na Twilio.
+    if (casoAtual.current) cancelarCaso(casoAtual.current);
+    casoAtual.current = null;
   };
 
   const ligar = async (l: Local) => {
@@ -142,8 +154,14 @@ export default function App() {
         lat: l.lat,
         lon: l.lon,
         endereco_corrigido: l.corrigido,
+        complemento: extrasRef.current.complemento,
+        referencia: extrasRef.current.referencia,
       });
-      if (minha !== tentativa.current) return;
+      if (minha !== tentativa.current) {
+        cancelarCaso(caso_id); // cancelou enquanto o caso era criado
+        return;
+      }
+      casoAtual.current = caso_id;
       conexao.current = conectar(
         caso_id,
         servico,
@@ -177,6 +195,16 @@ export default function App() {
     setTela("servico");
   };
 
+  // Fim normal (socorro confirmado): só fecha a conexão. Não desliga o telefone,
+  // para não cortar o atendente; o agente encerra a ligação sozinho.
+  const voltarAoInicio = () => {
+    tentativa.current += 1;
+    clearTimeout(timerEnviada.current);
+    conexao.current?.fechar();
+    conexao.current = null;
+    setTela("servico");
+  };
+
   useEffect(
     () => () => {
       clearTimeout(timerEnviada.current);
@@ -199,15 +227,22 @@ export default function App() {
         />
       )}
       {tela === "endereco" && (
-        <TelaEndereco local={local} aoSim={() => local && ligar(local)} aoNao={() => setTela("ajuste")} />
+        <TelaEndereco
+          local={local}
+          extras={extras}
+          aoExtras={mudarExtras}
+          aoSim={() => local && ligar(local)}
+          aoNao={() => setTela("ajuste")}
+        />
       )}
       {tela === "ajuste" && (gps || semGps) && (
-        <TelaAjuste local={local} gps={gps} aoConfirmar={ligar} />
+        <TelaAjuste local={local} gps={gps} extras={extras} aoExtras={mudarExtras} aoConfirmar={ligar} />
       )}
       {tela === "ligando" && local && (
         <TelaLigando
           servico={servico}
           local={local}
+          complemento={extras.complemento}
           respondidas={preRespostas}
           reconectando={status.reconectando}
           vibracao={vibracao}
@@ -226,6 +261,7 @@ export default function App() {
           aoVibracao={mudarVibracao}
           aoResponder={responder}
           aoTentarDeNovo={() => local && ligar(local)}
+          aoInicio={voltarAoInicio}
         />
       )}
     </main>

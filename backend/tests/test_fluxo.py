@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi.testclient import TestClient
 
-from app import config
+from app import config, store
 from app.main import app
 from app.routes.tools import NAO_ENTENDEU, SEM_RESPOSTA
 
@@ -30,12 +30,15 @@ def sem_chaves_reais(monkeypatch):
     monkeypatch.setattr(config, "ELEVENLABS_API_KEY", "")
     monkeypatch.setattr(config, "ELEVENLABS_AGENT_ID", "")
     monkeypatch.setattr(config, "ELEVENLABS_PHONE_NUMBER_ID", "")
+    monkeypatch.setattr(config, "TWILIO_ACCOUNT_SID", "")
+    monkeypatch.setattr(config, "TWILIO_AUTH_TOKEN", "")
 
 
 @pytest.fixture
 def client():
     # "with" garante que HTTP e WebSocket rodam no MESMO event loop
     # (senão o Future criado na tool não seria visto pelo WebSocket).
+    store.casos.clear()  # cada teste começa sem ligações de outros testes
     with TestClient(app) as c:
         yield c
 
@@ -359,3 +362,93 @@ def test_pre_triagem_tem_limite_de_perguntas(client):
     assert len(guardadas) == LIMITE_PERGUNTAS
     assert f"p{LIMITE_PERGUNTAS}" not in guardadas
     assert guardadas["p0"]["resposta"] == "Não"
+
+
+@pytest.fixture
+def twilio_falsa(monkeypatch):
+    """Chaves falsas da Twilio e rede trocada: guarda cada pedido de desligar."""
+    import httpx
+    from app.services import twilio
+
+    monkeypatch.setattr(config, "TWILIO_ACCOUNT_SID", "AC_falso")
+    monkeypatch.setattr(config, "TWILIO_AUTH_TOKEN", "token-falso")
+    pedidos = []
+
+    def responder(request):
+        pedidos.append(request)
+        return httpx.Response(200, json={"status": "completed"})
+
+    monkeypatch.setattr(twilio, "_cliente",
+                        lambda: httpx.AsyncClient(transport=httpx.MockTransport(responder)))
+    return pedidos
+
+
+def test_cancelar_desliga_na_twilio_e_avisa_o_app(client, elevenlabs_falsa, twilio_falsa):
+    caso_id = client.post("/casos", json=CASO).json()["id"]
+    with client.websocket_connect(f"/ws/{caso_id}") as ws:
+        ws.receive_json()
+        assert client.post(f"/casos/{caso_id}/ligar").status_code == 200
+        assert ws.receive_json() == {"tipo": "estado", "estado": "ligando"}
+
+        r = client.post(f"/casos/{caso_id}/cancelar")
+        assert r.json() == {"id": caso_id, "estado": "sem_confirmacao", "cancelado": True, "desligou": True}
+        assert ws.receive_json() == {"tipo": "estado", "estado": "sem_confirmacao"}
+
+    (pedido,) = twilio_falsa
+    assert str(pedido.url) == "https://api.twilio.com/2010-04-01/Accounts/AC_falso/Calls/CA123.json"
+    assert pedido.content == b"Status=completed"
+    # caso cancelado não liga de novo
+    assert client.post(f"/casos/{caso_id}/ligar").status_code == 409
+
+
+def test_cancelar_antes_de_ligar_nao_chama_a_twilio(client, twilio_falsa):
+    caso_id = client.post("/casos", json=CASO).json()["id"]
+    r = client.post(f"/casos/{caso_id}/cancelar").json()
+    assert (r["cancelado"], r["desligou"]) == (True, False)
+    assert twilio_falsa == []
+    assert client.post(f"/casos/{caso_id}/ligar").status_code == 409
+
+
+def test_cancelar_sem_chaves_da_twilio_encerra_o_caso_mesmo_assim(client):
+    caso_id = criar_e_ligar(client)
+    r = client.post(f"/casos/{caso_id}/cancelar").json()
+    assert (r["estado"], r["desligou"]) == ("sem_confirmacao", False)
+
+
+def test_cancelar_caso_inexistente(client):
+    assert client.post("/casos/naoexiste/cancelar").status_code == 404
+
+
+def test_ligar_de_novo_desliga_a_ligacao_anterior(client, elevenlabs_falsa, twilio_falsa):
+    """Cancelou pelo app mas o aviso não chegou: a ligação nova derruba a antiga."""
+    primeiro = client.post("/casos", json=CASO).json()["id"]
+    client.post(f"/casos/{primeiro}/ligar")
+    segundo = client.post("/casos", json=CASO).json()["id"]
+    assert client.post(f"/casos/{segundo}/ligar").status_code == 200
+
+    assert len(twilio_falsa) == 1
+    assert client.get(f"/casos/{primeiro}").json()["cancelado"] is True
+    assert client.get(f"/casos/{primeiro}").json()["estado"] == "sem_confirmacao"
+    assert client.get(f"/casos/{segundo}").json()["estado"] == "ligando"
+
+
+def test_cancelar_enquanto_disca_desliga_quando_a_elevenlabs_responde(client, elevenlabs_falsa,
+                                                                     twilio_falsa, monkeypatch):
+    """O toque em Cancelar chega enquanto a ElevenLabs ainda está discando."""
+    from app.services import elevenlabs
+
+    caso_id = client.post("/casos", json=CASO).json()["id"]
+    original = elevenlabs.iniciar_ligacao
+
+    async def iniciar_e_cancelar_no_meio(caso):
+        resultado = await original(caso)
+        from app.routes.caso import encerrar
+        await encerrar(caso)  # cancelou antes do /ligar terminar (ainda sem call_sid)
+        return resultado
+
+    monkeypatch.setattr(elevenlabs, "iniciar_ligacao", iniciar_e_cancelar_no_meio)
+    r = client.post(f"/casos/{caso_id}/ligar").json()
+    assert r["desligou"] is True
+    (pedido,) = twilio_falsa
+    assert pedido.url.path.endswith("/Calls/CA123.json")
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "sem_confirmacao"

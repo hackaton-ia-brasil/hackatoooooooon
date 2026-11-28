@@ -42,8 +42,8 @@ export async function criarCaso(dados: CriarCasoRequest): Promise<CriarCasoRespo
       lat: dados.lat,
       lon: dados.lon,
       endereco: dados.endereco,
-      complemento: "",
-      referencia: dados.endereco_corrigido ? "endereço ajustado pela pessoa" : "",
+      complemento: dados.complemento?.trim() ?? "",
+      referencia: dados.referencia?.trim() ?? "",
       num_pessoas: 1,
       triagem: [],
     }),
@@ -51,6 +51,14 @@ export async function criarCaso(dados: CriarCasoRequest): Promise<CriarCasoRespo
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const caso = await resp.json();
   return { caso_id: caso.caso_id ?? caso.id };
+}
+
+/** Desliga a ligação no backend (Twilio) e encerra o caso. Não espera resposta: a tela já mudou. */
+export function cancelarCaso(casoId: string) {
+  if (MOCK) return;
+  fetch(`${BASE}/casos/${casoId}/cancelar`, { method: "POST", keepalive: true }).catch((err) =>
+    console.error("cancelar falhou", err),
+  );
 }
 
 function urlWs(casoId: string) {
