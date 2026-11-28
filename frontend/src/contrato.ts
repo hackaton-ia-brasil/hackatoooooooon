@@ -65,6 +65,7 @@ export interface PreResposta {
   tipo: "pre_resposta";
   pergunta_id: string;
   pergunta: string;
+  assunto: string;
   id: string;
   rotulo: string;
 }

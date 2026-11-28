@@ -5,7 +5,7 @@ import { GradeOpcoes } from "../components/GradeOpcoes";
 import { visualOpcao } from "../components/IconeOpcao";
 import { LibrasPanel } from "../components/LibrasPanel";
 import { ServiceIcon } from "../components/ServiceIcon";
-import { PRE_TRIAGEM, semRetornoEntre } from "../preTriagem";
+import { PRE_TRIAGEM, PULAR_SE, semRetornoEntre } from "../preTriagem";
 import { SERVICOS } from "../servicos";
 import type { Local } from "../tipos";
 
@@ -20,10 +20,14 @@ interface Props {
 export function TelaLigando({ servico, local, respondidas, aoPreResposta, aoCancelar }: Props) {
   const info = SERVICOS[servico];
   const perguntas = PRE_TRIAGEM[servico];
-  const jaRespondida = (i: number) => respondidas.some((r) => r.pergunta_id === perguntas[i]?.id);
+  const puladas = useRef(new Set<string>());
+  const dispensada = (i: number) => {
+    const id = perguntas[i]?.id;
+    return puladas.current.has(id) || respondidas.some((r) => r.pergunta_id === id);
+  };
   const proximaDesde = (i: number) => {
     let n = i;
-    while (n < perguntas.length && jaRespondida(n)) n++;
+    while (n < perguntas.length && dispensada(n)) n++;
     return n;
   };
 
@@ -43,7 +47,15 @@ export function TelaLigando({ servico, local, respondidas, aoPreResposta, aoCanc
   const escolher = (o: Opcao) => {
     if (retorno) return;
     const p = perguntas[indice];
-    aoPreResposta({ tipo: "pre_resposta", pergunta_id: p.id, pergunta: p.texto, id: o.id, rotulo: o.rotulo });
+    aoPreResposta({
+      tipo: "pre_resposta",
+      pergunta_id: p.id,
+      pergunta: p.texto,
+      assunto: p.assunto,
+      id: o.id,
+      rotulo: o.rotulo,
+    });
+    PULAR_SE[p.id]?.[o.id]?.forEach((id) => puladas.current.add(id));
     if (semRetornoEntre(p.id, o.id)) {
       avancar();
       return;
@@ -143,7 +155,7 @@ export function TelaLigando({ servico, local, respondidas, aoPreResposta, aoCanc
                   <v.Icone size={44} color={v.cor} strokeWidth={1.6} />
                 </span>
                 <span>
-                  {p.curto}: {o.rotulo}
+                  {p.assunto}: {o.rotulo}
                 </span>
               </div>
             );

@@ -50,7 +50,7 @@ Os tipos internos do app estão em [`src/contrato.ts`](src/contrato.ts). Em modo
 | `pergunta_id` | o backend não manda; o app gera um |
 | `icone` | emoji do backend; o app usa o `id` da opção (`sim`, `nao`, `arma`…) para escolher o ícone e, se não conhecer, mostra o emoji |
 | respostas | `opcao`, `texto`, `nao_entendi` (o campo extra `pergunta_id` é ignorado pelo backend) |
-| `pre_resposta` | **ainda não tratado pelo backend** (o WebSocket ignora; ver "Pré-triagem") |
+| `pre_resposta` | **falta implementar no backend** (hoje o WebSocket ignora; ver "Pré-triagem") |
 
 Formato interno (o mesmo do mock):
 
@@ -80,36 +80,48 @@ Respostas do app:
 { "tipo": "opcao", "pergunta_id": "p1", "id": "nao_sei" }
 { "tipo": "texto", "pergunta_id": "p1", "texto": "..." }
 { "tipo": "nao_entendi", "pergunta_id": "p1" }
-{ "tipo": "pre_resposta", "pergunta_id": "samu_respirando", "pergunta": "A pessoa está respirando?", "id": "nao", "rotulo": "Não" }
+{ "tipo": "pre_resposta", "pergunta_id": "samu_respirando", "pergunta": "A pessoa está respirando?", "assunto": "Respiração", "id": "nao", "rotulo": "Não respira" }
 ```
 
 Mensagens enviadas antes de o WebSocket abrir ficam numa fila e saem assim que ele conecta.
 
 ## Pré-triagem
 
-Enquanto a ligação chama, a tela "Ligando" faz de 3 a 4 perguntas padrão do serviço (em [`src/preTriagem.ts`](src/preTriagem.ts)). Regras:
+**Decisão do time:** a ligação começa na hora e as perguntas aparecem enquanto chama, sem atrasar nada. Cada resposta vai pelo WebSocket como `pre_resposta`. Isso substitui a triagem antes de ligar (`GET /triagem/{tipo}` + `triagem` no `POST /casos`).
+
+As perguntas ficam só em [`src/preTriagem.ts`](src/preTriagem.ts). Juntam o melhor das duas versões: as perguntas do app, os rótulos descritivos e o `assunto` da triagem do backend, e "Está sangrando muito?" no lugar de "Tem sangue?".
+
+| Serviço | Pergunta (`pergunta_id`) | Assunto | Opções |
+|---|---|---|---|
+| SAMU | Quem precisa de ajuda? (`samu_quem`) | Quem precisa de ajuda | Eu · Outra pessoa · Não sei |
+| SAMU | A pessoa está acordada? (`samu_acordada`) | Consciência | Acordada · Desmaiada · Não sei |
+| SAMU | A pessoa está respirando? (`samu_respirando`) | Respiração | Respira · Não respira · Não sei |
+| SAMU | Está sangrando muito? (`samu_sangue`) | Sangramento | Sangra muito · Pouco ou nada · Não sei |
+| Polícia | O agressor ainda está aí? (`pol_agressor`) | Agressor no local | Ainda está aqui · Foi embora · Não sei |
+| Polícia | Ele tem arma? (`pol_arma`) | Arma | Tem arma · Sem arma · Não sei |
+| Polícia | Alguém está ferido? (`pol_ferido`) | Feridos | Tem ferido · Ninguém ferido · Não sei |
+| Polícia | Você está escondido? (`pol_escondido`) | Pessoa escondida | Estou escondido · Não estou · Não sei |
+| Bombeiros | Tem fogo ou fumaça? (`bomb_fogo`) | Fogo | Fogo · Só fumaça · Sem fogo · Não sei |
+| Bombeiros | Tem alguém preso? (`bomb_preso`) | Pessoa presa | Alguém preso · Todos saíram · Não sei |
+| Bombeiros | Alguém está ferido? (`bomb_ferido`) | Feridos | Tem ferido · Ninguém ferido · Não sei |
+
+Regras:
 
 - A ligação começa ao abrir a tela; as perguntas só ocupam a espera.
-- Ao chegar `central_atendeu`, as perguntas param na hora e o app vai para a conversa.
+- Ao chegar o estado `atendeu`, as perguntas param na hora e o app vai para a conversa.
 - Toda pergunta tem "Não sei" e "Pular". Cada resposta (inclusive `nao_sei`) gera um `pre_resposta`; perguntas puladas não geram nada.
-- Ids: `samu_quem`, `samu_acordada`, `samu_respirando`, `samu_sangue`, `pol_agressor`, `pol_arma`, `pol_ferido`, `pol_escondido`, `bomb_fogo`, `bomb_preso`, `bomb_ferido`.
+- No SAMU, "Quem precisa de ajuda? → Eu" pula consciência e respiração (quem está usando o celular está acordado e respirando).
 - Se a ligação cair e a pessoa tocar em "Tentar de novo", as respostas já dadas são reenviadas no caso novo.
 
 No mock, a primeira pergunta do atendente é sempre uma que não está na pré-triagem, e a segunda é a primeira pré-pergunta que ficou sem resposta (se houver). Isso mostra que a IA não repete o que já sabe.
 
-### Nota para o backend
+### O que falta no backend
 
-Hoje o backend faz a triagem **antes** de ligar (`GET /triagem/{tipo}` + `triagem` no `POST /casos`, com ids `arma`, `agressor_no_local`, `acordada`, `respira`…) e o WebSocket ignora `pre_resposta`. Para a pré-triagem durante a chamada funcionar com a ligação real, falta no backend:
-
-- aceitar `pre_resposta` no WebSocket (`ws.py`, `TIPOS_RESPOSTA`);
-- alinhar os ids (os do app estão em [`src/preTriagem.ts`](src/preTriagem.ts));
-- o restante abaixo.
-
-- Guardar cada `pre_resposta` em `caso.pre_triagem` (lista de pares pergunta → rótulo; uma nova resposta para o mesmo `pergunta_id` substitui a anterior).
-- **Atenção:** as variáveis dinâmicas da ElevenLabs são definidas quando a ligação começa, e as respostas chegam depois. O agente precisa buscar o contexto quando o atendente atende: uma webhook tool `obter_contexto_caso` (devolve endereço, serviço e a pré-triagem atual) que o prompt manda chamar **antes** da frase de abertura.
-- Abertura sugerida: "Chamada de acessibilidade para pessoa surda. [serviço] na [endereço]. Segundo a pessoa: [respostas]." Respostas "Não sei" entram como "a pessoa não sabe se [pergunta]".
-- A IA nunca inventa: só repassa o que a vítima tocou, sempre como "segundo a pessoa".
-- Quando o atendente perguntar algo que já está na pré-triagem, a IA responde sozinha, sem mandar a pergunta para a tela.
+1. **`ws.py`:** aceitar `pre_resposta` (hoje só `opcao`, `texto` e `nao_entendi` passam) e guardar em `caso.pre_triagem`. Uma resposta nova para o mesmo `pergunta_id` substitui a anterior.
+2. **Contexto no atendimento:** as variáveis dinâmicas da ElevenLabs são definidas quando a ligação começa, e as respostas chegam depois. Criar a webhook tool `obter_contexto_caso` (devolve serviço, endereço e a pré-triagem atual) e mandar o agente chamá-la **antes** da frase de abertura.
+3. **Abertura:** "Chamada de acessibilidade para pessoa surda. [serviço] na [endereço]. Segundo a pessoa: [assunto: rótulo, …]." Respostas `nao_sei` entram como "a pessoa não sabe [assunto]". A IA nunca inventa: só repassa o que a vítima tocou, sempre como "segundo a pessoa".
+4. **Não repetir:** quando o atendente perguntar algo que já está na pré-triagem, a IA responde sozinha, sem mandar a pergunta para a tela.
+5. **Aposentar a triagem antiga:** `GET /triagem/{tipo}`, o campo `triagem` do `POST /casos` (o app manda `[]`) e a variável `{{triagem}}` deixam de ser usados. A lista de perguntas do `services/triagem.py` foi incorporada à do app.
 
 ## Atalho rápido e instalação
 
