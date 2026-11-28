@@ -17,7 +17,10 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 pytest -q          # testes
 ```
-Docs interativas: http://localhost:8000/docs · ngrok: `ngrok http 8000` → coloque a URL em `PUBLIC_BASE_URL`.
+Docs interativas: http://localhost:8000/docs
+
+Túnel público (só quem roda o backend; `brew install ngrok`): preencha `NGROK_AUTHTOKEN` e `NGROK_DOMAIN` no `.env` e, com o backend rodando, rode `./tunel.sh` na raiz.
+A URL fica fixa (`https://<NGROK_DOMAIN>`): é ela que vai nas tools da ElevenLabs e no app. No navegador, mande o header `ngrok-skip-browser-warning: true` nas chamadas ao backend.
 
 **Ligação real:** `POST /casos/{id}/ligar` só liga de verdade com `ELEVENLABS_API_KEY`, `ELEVENLABS_AGENT_ID` e `ELEVENLABS_PHONE_NUMBER_ID` no `.env`.
 Sem elas, fica em modo stub e devolve o que seria enviado (+ `faltando_no_env`). Sempre disca só `NUMERO_CENTRAL_TESTE`.
