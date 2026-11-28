@@ -10,18 +10,12 @@
   "total_s": 58.0,
   "perguntas": [
     {
-      "pergunta": "Ele está armado?",
-      "segundos": 0.0,
-      "resultado": "triagem"
-    },
-    {
       "pergunta": "Qual a roupa dele?",
       "segundos": 11.4,
       "resultado": "respondida"
     }
   ],
   "perguntas_feitas_ao_app": 1,
-  "respondidas_pela_triagem": 1,
   "tempo_parado_esperando_s": 11.4,
   "respostas_na_triagem": 2
 }

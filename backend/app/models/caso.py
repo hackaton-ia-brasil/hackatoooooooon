@@ -27,7 +27,7 @@ class PerguntaMedida(BaseModel):
     """Uma pergunta do atendente e quanto tempo a ligação ficou parada nela."""
     pergunta: str
     segundos: float
-    resultado: str  # respondida | triagem | sem_resposta | nao_entendeu
+    resultado: str  # respondida | sem_resposta | nao_entendeu
 
 
 class Caso(CasoEntrada):

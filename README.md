@@ -24,7 +24,7 @@ Sem elas, fica em modo stub e devolve o que seria enviado (+ `faltando_no_env`).
 Os testes (`cd backend && pytest`) nunca ligam de verdade.
 
 ## Ligação rápida (triagem + medição)
-- **Antes de ligar:** o app pega `GET /triagem/{tipo}` (3 perguntas por serviço, em ícones) e manda as respostas em `POST /casos` no campo `triagem` ([contrato/caso.json](contrato/caso.json)). O agente já fala essas respostas junto com o endereço; se o atendente perguntar de novo, `perguntar_pessoa` responde na hora, sem parar a ligação.
+- **Antes de ligar:** o app pega `GET /triagem/{tipo}` (3 perguntas por serviço, em ícones) e manda as respostas em `POST /casos` no campo `triagem` ([contrato/caso.json](contrato/caso.json)). O agente já fala essas respostas junto com o endereço; se o atendente perguntar de novo, o próprio agente responde pelo que está na triagem. Detalhes além dela (tipo, como é, dificuldade) vão para a pessoa por `perguntar_pessoa`.
 - **Medição:** `GET /casos/{id}/tempos` mostra quanto levou até atender, até repassar os dados, até confirmar o socorro e quanto tempo a ligação ficou parada em cada pergunta ([contrato/tempos.json](contrato/tempos.json)). `GET /tempos` traz as médias de todas as ligações desde que o backend subiu.
 
 ## Frontend (React + Vite)

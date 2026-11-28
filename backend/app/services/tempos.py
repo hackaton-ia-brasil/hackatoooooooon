@@ -32,11 +32,9 @@ def do_caso(caso: Caso) -> dict:
     fim = linha.get("socorro_confirmado") or linha.get("sem_confirmacao")
     resumo["total_s"] = _seg(fim - inicio) if fim else None
 
-    paradas = [p for p in caso.perguntas if p.resultado != "triagem"]
     resumo["perguntas"] = [p.model_dump() for p in caso.perguntas]
-    resumo["perguntas_feitas_ao_app"] = len(paradas)
-    resumo["respondidas_pela_triagem"] = len(caso.perguntas) - len(paradas)
-    resumo["tempo_parado_esperando_s"] = _seg(sum(p.segundos for p in paradas))
+    resumo["perguntas_feitas_ao_app"] = len(caso.perguntas)
+    resumo["tempo_parado_esperando_s"] = _seg(sum(p.segundos for p in caso.perguntas))
     resumo["respostas_na_triagem"] = len(caso.triagem)
     return resumo
 
@@ -50,7 +48,7 @@ def geral(casos: list[Caso]) -> dict:
         valores = [r[campo] for r in ligaram if r.get(campo) is not None]
         return _seg(mean(valores)) if valores else None
 
-    esperas = [p["segundos"] for r in ligaram for p in r["perguntas"] if p["resultado"] != "triagem"]
+    esperas = [p["segundos"] for r in ligaram for p in r["perguntas"]]
     return {
         "ligacoes": len(ligaram),
         "confirmadas": sum(1 for r in ligaram if r["estado"] == "socorro_confirmado"),
@@ -59,7 +57,6 @@ def geral(casos: list[Caso]) -> dict:
         "media_ate_socorro_confirmado_s": media("ate_socorro_confirmado_s"),
         "media_total_s": media("total_s"),
         "media_espera_por_pergunta_s": _seg(mean(esperas)) if esperas else None,
-        "perguntas_respondidas_pela_triagem": sum(r["respondidas_pela_triagem"] for r in ligaram),
         "perguntas_feitas_ao_app": sum(r["perguntas_feitas_ao_app"] for r in ligaram),
         "casos": ligaram,
     }
