@@ -22,6 +22,8 @@ Docs interativas: http://localhost:8000/docs
 Túnel público (só quem roda o backend; ngrok 3 recente: `brew install ngrok` no Mac, `sudo snap install ngrok` no Linux): preencha `NGROK_AUTHTOKEN` e `NGROK_DOMAIN` no `.env` e, com o backend rodando, rode `./tunel.sh` na raiz.
 A URL fica fixa (`https://<NGROK_DOMAIN>`): é ela que vai nas tools da ElevenLabs, no app e em `PUBLIC_BASE_URL`. No navegador, mande o header `ngrok-skip-browser-warning: true` nas chamadas ao backend.
 
+**App no celular:** compile o app (`cd frontend && npm run build`) e reinicie o backend: ele passa a servir o app em `/` (a API continua nas mesmas rotas; saúde em `GET /saude`). Abra `https://<NGROK_DOMAIN>` no celular: app e API no mesmo endereço, com HTTPS, então o GPS funciona. Na primeira visita o ngrok mostra um aviso; toque em "Visit Site".
+
 **Ligação real:** `POST /casos/{id}/ligar` só liga de verdade com `ELEVENLABS_API_KEY`, `ELEVENLABS_AGENT_ID` e `ELEVENLABS_PHONE_NUMBER_ID` no `.env`.
 Sem elas, fica em modo stub e devolve o que seria enviado (+ `faltando_no_env`). Sempre disca só `NUMERO_CENTRAL_TESTE`.
 Os testes (`cd backend && pytest`) nunca ligam de verdade.
