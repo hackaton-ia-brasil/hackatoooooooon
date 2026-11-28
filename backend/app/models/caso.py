@@ -23,6 +23,12 @@ class CasoEntrada(BaseModel):
     triagem: List[RespostaTriagem] = []
 
 
+class PreResposta(BaseModel):
+    """Resposta da triagem dada no app ENQUANTO a ligação chama (mensagem pre_resposta do WebSocket)."""
+    pergunta: str   # texto da pergunta, ex.: "A pessoa está respirando?"
+    resposta: str   # rótulo da opção, ex.: "Não"
+
+
 class PerguntaMedida(BaseModel):
     """Uma pergunta do atendente e quanto tempo a ligação ficou parada nela."""
     pergunta: str
@@ -41,3 +47,6 @@ class Caso(CasoEntrada):
     # Medição de tempo (GET /casos/{id}/tempos): estado -> time.time() em que entrou nele.
     linha_do_tempo: Dict[str, float] = {}
     perguntas: List[PerguntaMedida] = []
+    # Triagem feita enquanto a ligação chama: pergunta_id -> resposta (a última vale).
+    # Vai para o agente na resposta de atualizar_estado("atendeu").
+    pre_triagem: Dict[str, PreResposta] = {}
