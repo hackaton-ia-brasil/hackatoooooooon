@@ -63,22 +63,11 @@ button:disabled { cursor: default; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 36px;
+  min-height: 28px;
 }
 
 .passo { font-weight: 700; color: var(--text-2); }
 
-.chip-silencioso {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: #E7E9ED;
-  color: var(--text-2);
-  font-size: 15px;
-  font-weight: 700;
-  padding: 6px 12px;
-  border-radius: 999px;
-}
 
 .titulo { font-size: 30px; font-weight: 700; line-height: 1.15; }
 .titulo.centro { text-align: center; }
