@@ -155,7 +155,7 @@ def resposta_em_texto(resposta: dict, pergunta: dict, caso: dict) -> str:
     if tipo == "texto":
         return traducao.texto_para_frase(resposta.get("texto", ""), caso)
     if tipo == "nao_entendi":
-        return "A pessoa não entendeu a pergunta."
+        return "nao_entendeu"
     return "sem_resposta"
 
 
