@@ -9,6 +9,9 @@ load_dotenv(Path(__file__).resolve().parents[2] / ".env")  # backend/app/config.
 ELEVENLABS_API_KEY = os.getenv("ELEVENLABS_API_KEY", "")
 ELEVENLABS_AGENT_ID = os.getenv("ELEVENLABS_AGENT_ID", "")
 ELEVENLABS_PHONE_NUMBER_ID = os.getenv("ELEVENLABS_PHONE_NUMBER_ID", "")
+# Twilio (dona do número que a ElevenLabs usa): só para desligar a ligação quando a pessoa cancela.
+TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
+TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 NUMERO_CENTRAL_TESTE = os.getenv("NUMERO_CENTRAL_TESTE", "")
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "")
