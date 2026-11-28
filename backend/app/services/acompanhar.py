@@ -51,6 +51,8 @@ async def acompanhar_ligacao(caso_id: str, conversation_id: str,
             return  # o agente já fechou o caso (ou ele sumiu)
 
         status = await status_conversa(conversation_id)
+        if caso.estado in ESTADOS_FINAIS:
+            return  # o agente fechou o caso enquanto consultávamos
         decorrido = relogio() - inicio
         terminou = status in STATUS_ENCERRADA
         ninguem_atendeu = status == "initiated" and caso.estado == "ligando" and decorrido > LIMITE_TOCANDO_S

@@ -295,3 +295,15 @@ def test_modo_real_nunca_liga_para_emergencia(client, elevenlabs_falsa, monkeypa
     caso_id = client.post("/casos", json=CASO).json()["id"]
     assert client.post(f"/casos/{caso_id}/ligar").status_code == 403
     assert pedidos == []  # nem chegou a falar com a ElevenLabs
+
+
+def test_ligar_duas_vezes_nao_faz_outra_ligacao(client, elevenlabs_falsa):
+    """Toque duplo no app: a segunda /ligar dá 409 e não disca de novo."""
+    pedidos, _ = elevenlabs_falsa
+    caso_id = client.post("/casos", json=CASO).json()["id"]
+    assert client.post(f"/casos/{caso_id}/ligar").status_code == 200
+    client.post("/tools/atualizar_estado", json={"caso_id": caso_id, "estado": "atendeu"})
+
+    assert client.post(f"/casos/{caso_id}/ligar").status_code == 409
+    assert len(pedidos) == 1
+    assert client.get(f"/casos/{caso_id}").json()["estado"] == "atendeu"

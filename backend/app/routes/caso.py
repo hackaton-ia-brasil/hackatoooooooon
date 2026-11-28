@@ -42,12 +42,17 @@ async def ver_caso(caso_id: str):
 @router.post("/casos/{caso_id}/ligar")
 async def ligar(caso_id: str):
     caso = _pegar_caso(caso_id)
+    if caso.estado != "montado" or caso_id in store.discando:
+        raise HTTPException(409, f"ligação já iniciada (estado: {caso.estado})")
+    store.discando.add(caso_id)
     try:
         ligacao = await elevenlabs.iniciar_ligacao(caso)
     except NumeroProibido as e:
         raise HTTPException(403, str(e))
     except elevenlabs.ErroLigacao as e:
         raise HTTPException(502, str(e))  # estado continua "montado"
+    finally:
+        store.discando.discard(caso_id)
     await mudar_estado(caso_id, "ligando")
     if not ligacao.get("stub"):
         caso.conversation_id = ligacao.get("conversation_id")

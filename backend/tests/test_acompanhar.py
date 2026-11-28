@@ -77,3 +77,19 @@ def test_status_conversa_consulta_a_elevenlabs(monkeypatch):
     (pedido,) = pedidos
     assert str(pedido.url) == "https://api.elevenlabs.io/v1/convai/conversations/conv_1"
     assert pedido.headers["xi-api-key"] == "chave-falsa"
+
+
+def test_confirmado_durante_a_consulta_nao_vira_sem_confirmacao(caso, monkeypatch):
+    """O agente confirma e desliga enquanto o backend consulta a ElevenLabs."""
+    caso.estado = "dados_repassados"
+
+    async def status_falso(_conversation_id):
+        caso.estado = "socorro_confirmado"  # chegou a tool atualizar_estado no meio da consulta
+        return "done"
+
+    async def dormir(_s):
+        pass
+
+    monkeypatch.setattr(acompanhar, "status_conversa", status_falso)
+    asyncio.run(acompanhar.acompanhar_ligacao("caso1", "conv_1", dormir=dormir, relogio=lambda: 0.0))
+    assert caso.estado == "socorro_confirmado"
