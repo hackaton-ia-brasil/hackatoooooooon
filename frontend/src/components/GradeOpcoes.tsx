@@ -1,6 +1,7 @@
 import { Check, Hand } from "lucide-react";
 import type { Opcao } from "../contrato";
-import { ehEmoji, iconeConhecido, visualOpcao } from "./IconeOpcao";
+import { Figura } from "./Figura";
+import { ehEmoji, iconeConhecido, pictogramaDaOpcao, visualOpcao } from "./IconeOpcao";
 
 interface Props {
   opcoes: Opcao[];
@@ -11,6 +12,7 @@ interface Props {
 
 export function GradeOpcoes({ opcoes, escolhida = null, aoEscolher, aoLibras }: Props) {
   const colunas = opcoes.length === 2 || opcoes.length === 4 ? 2 : 3;
+  const baixa = opcoes.length > 3;
   return (
     <div
       className={`grade-opcoes${opcoes.length > 3 ? " grade-baixa" : ""}`}
@@ -28,10 +30,17 @@ export function GradeOpcoes({ opcoes, escolhida = null, aoEscolher, aoLibras }: 
               disabled={escolhida !== null}
             >
               <span className="circulo-opcao" style={{ background: v.tint }}>
-                {!iconeConhecido(o.icone) && ehEmoji(o.icone) ? (
+                {!iconeConhecido(o.icone) && !iconeConhecido(o.id) && ehEmoji(o.icone) ? (
                   <span className="emoji-opcao">{o.icone}</span>
                 ) : (
-                  <v.Icone size={64} color={v.cor} strokeWidth={1.6} />
+                  <Figura
+                    src={pictogramaDaOpcao(o)}
+                    alt={o.rotulo}
+                    tamanho={baixa ? 54 : 76}
+                    Icone={v.Icone}
+                    cor={v.cor}
+                    tamanhoIcone={baixa ? 46 : 64}
+                  />
                 )}
                 {marcada && (
                   <span className="check-opcao" style={{ background: v.cor }}>

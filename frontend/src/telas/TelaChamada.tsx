@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Opcao, PreResposta, RespostaVitima, Servico } from "../contrato";
 import { BotaoVibracao } from "../components/BotaoVibracao";
 import { GradeOpcoes } from "../components/GradeOpcoes";
-import { visualOpcao } from "../components/IconeOpcao";
+import { Figura } from "../components/Figura";
+import { pictogramaDaOpcao, pictogramaDoAssunto, visualOpcao } from "../components/IconeOpcao";
 import { LibrasPanel } from "../components/LibrasPanel";
 import { ServiceIcon } from "../components/ServiceIcon";
 import { PRE_TRIAGEM, PULAR_SE, semRetornoEntre } from "../preTriagem";
@@ -216,9 +217,14 @@ export function TelaChamada({
         {cabecalho}
         <div>
           <h1 className="pergunta-chamada">{preAtual.texto}</h1>
-          <p className="contador-pre">
-            {indice + 1} de {perguntas.length}
-          </p>
+          <div className="contador-pre">
+            <span>
+              {indice + 1} de {perguntas.length}
+            </span>
+            <button className="btn-pular" onClick={() => avancarPre()}>
+              Pular
+            </button>
+          </div>
         </div>
         <LibrasPanel
           key={librasAtivo ? `${librasAtivo.texto}-${librasAtivo.n}` : preAtual.id}
@@ -227,9 +233,6 @@ export function TelaChamada({
           limpo
         />
         <GradeOpcoes opcoes={preAtual.opcoes} escolhida={retornoPre} aoEscolher={escolherPre} aoLibras={sinalizar} />
-        <button className="btn-pular" onClick={() => avancarPre()}>
-          Pular
-        </button>
         {barra}
       </div>
     );
@@ -256,9 +259,24 @@ export function TelaChamada({
             const o = r && p.opcoes.find((x) => x.id === r.id);
             if (!o) return null;
             const v = visualOpcao(o.icone);
+            const basica = visualOpcao(o.id);
+            const assunto = pictogramaDoAssunto(p.id);
+            const descricao = `${p.assunto}: ${o.rotulo}`;
             return (
-              <span key={p.id} className="mini-icone" style={{ background: v.tint }} title={`${p.assunto}: ${o.rotulo}`}>
-                <v.Icone size={30} color={v.cor} strokeWidth={1.8} />
+              <span key={p.id} className="mini-icone" style={{ background: v.tint }} title={descricao}>
+                <Figura
+                  src={assunto ?? pictogramaDaOpcao(o)}
+                  alt={descricao}
+                  tamanho={44}
+                  Icone={v.Icone}
+                  cor={v.cor}
+                  tamanhoIcone={30}
+                />
+                {assunto && (
+                  <span className="selo-resposta" style={{ background: basica.cor }}>
+                    <basica.Icone size={14} color="#fff" strokeWidth={3} />
+                  </span>
+                )}
               </span>
             );
           })}

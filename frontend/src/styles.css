@@ -579,7 +579,7 @@ a.btn-secundario { color: var(--text); text-decoration: none; }
 
 .campo-icone { display: flex; align-items: center; gap: 10px; }
 
-.tela-chamada { gap: 12px; }
+.tela-chamada { gap: 10px; }
 
 .cabecalho-chamada {
   position: relative;
@@ -639,7 +639,7 @@ a.btn-secundario { color: var(--text); text-decoration: none; }
   text-align: center;
 }
 
-.contador-pre { text-align: center; font-size: 14px; color: var(--text-2); margin-top: 4px; }
+.contador-pre { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; color: var(--text-2); }
 
 .repassado { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 
@@ -704,8 +704,8 @@ a.btn-secundario { color: var(--text); text-decoration: none; }
 
 .card-opcao:disabled { cursor: default; }
 
-.grade-baixa .card-opcao { height: 132px; padding-top: 20px; }
-.grade-baixa .circulo-opcao { width: 72px; height: 72px; }
+.grade-baixa .card-opcao { height: 116px; padding-top: 14px; padding-bottom: 8px; }
+.grade-baixa .circulo-opcao { width: 66px; height: 66px; }
 
 .circulo-opcao {
   position: relative;
@@ -835,3 +835,22 @@ a.btn-secundario { color: var(--text); text-decoration: none; }
 .libras-panel.limpo { border: none; border-radius: 20px; padding: 12px 16px; }
 
 .vlibras--hover, .vlibras--active { text-decoration: none !important; outline: none !important; background: none !important; }
+
+.pictograma { object-fit: contain; user-select: none; }
+
+.mini-icone { position: relative; overflow: visible; }
+
+.selo-resposta {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.credito { font-size: 11px; color: var(--text-2); text-align: center; line-height: 1.3; }
