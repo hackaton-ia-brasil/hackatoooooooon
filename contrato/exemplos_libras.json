@@ -1,0 +1,183 @@
+{
+  "_sobre": "Exemplos inventados no estilo da escrita de pessoas surdas (gramática da Libras). Ver escrita_libras.md.",
+  "texto_para_frase": [
+    {
+      "texto": "homem faca porta casa",
+      "frase": "Tem um homem com uma faca na porta da casa."
+    },
+    {
+      "texto": "mae caiu banheiro nao acorda",
+      "frase": "A mãe dela caiu no banheiro e não acorda."
+    },
+    {
+      "texto": "fumaca apartamento vizinho cheiro forte",
+      "frase": "Está saindo fumaça do apartamento do vizinho, com cheiro forte."
+    },
+    {
+      "texto": "carro bateu moto rapaz sangue perna",
+      "frase": "Um carro bateu numa moto. O rapaz está sangrando na perna."
+    },
+    {
+      "texto": "ele fugiu rua tras carro preto",
+      "frase": "Ele fugiu pela rua de trás, num carro preto."
+    },
+    {
+      "texto": "eu escondida quarto",
+      "frase": "Ela está escondida no quarto."
+    },
+    {
+      "texto": "2 homem arma",
+      "frase": "São dois homens armados."
+    },
+    {
+      "texto": "crianca respira nao",
+      "frase": "A criança não está respirando."
+    },
+    {
+      "texto": "fogo cozinha eu sair ja",
+      "frase": "O fogo está na cozinha. Ela já saiu."
+    },
+    {
+      "texto": "nao sei nome dele",
+      "frase": "Ela não sabe o nome dele."
+    }
+  ],
+  "pergunta_para_icones": [
+    {
+      "pergunta": "o agressor está armado?",
+      "pergunta_simples": "Ele tem arma?",
+      "opcoes": [
+        {
+          "id": "arma",
+          "icone": "🔫",
+          "rotulo": "Tem arma"
+        },
+        {
+          "id": "sem_arma",
+          "icone": "✋",
+          "rotulo": "Sem arma"
+        },
+        {
+          "id": "nao_sei",
+          "icone": "❓",
+          "rotulo": "Não sei"
+        }
+      ]
+    },
+    {
+      "pergunta": "a vítima está consciente?",
+      "pergunta_simples": "Pessoa acordada?",
+      "opcoes": [
+        {
+          "id": "acordada",
+          "icone": "👀",
+          "rotulo": "Acordada"
+        },
+        {
+          "id": "desmaiada",
+          "icone": "😵",
+          "rotulo": "Desmaiada"
+        },
+        {
+          "id": "nao_sei",
+          "icone": "❓",
+          "rotulo": "Não sei"
+        }
+      ]
+    },
+    {
+      "pergunta": "há quanto tempo isso aconteceu?",
+      "pergunta_simples": "Aconteceu quando?",
+      "opcoes": [
+        {
+          "id": "agora",
+          "icone": "⏱️",
+          "rotulo": "Agora"
+        },
+        {
+          "id": "minutos",
+          "icone": "🕒",
+          "rotulo": "Minutos"
+        },
+        {
+          "id": "horas",
+          "icone": "🕰️",
+          "rotulo": "Horas"
+        },
+        {
+          "id": "nao_sei",
+          "icone": "❓",
+          "rotulo": "Não sei"
+        }
+      ]
+    },
+    {
+      "pergunta": "você consegue sair do local em segurança?",
+      "pergunta_simples": "Você consegue sair?",
+      "opcoes": [
+        {
+          "id": "sim",
+          "icone": "👍",
+          "rotulo": "Sim"
+        },
+        {
+          "id": "nao",
+          "icone": "👎",
+          "rotulo": "Não"
+        },
+        {
+          "id": "nao_sei",
+          "icone": "❓",
+          "rotulo": "Não sei"
+        }
+      ]
+    },
+    {
+      "pergunta": "quantas pessoas estão feridas?",
+      "pergunta_simples": "Machucados quantos?",
+      "opcoes": [
+        {
+          "id": "um",
+          "icone": "1️⃣",
+          "rotulo": "Uma"
+        },
+        {
+          "id": "dois",
+          "icone": "2️⃣",
+          "rotulo": "Duas"
+        },
+        {
+          "id": "varios",
+          "icone": "👥",
+          "rotulo": "Mais"
+        },
+        {
+          "id": "nao_sei",
+          "icone": "❓",
+          "rotulo": "Não sei"
+        }
+      ]
+    },
+    {
+      "pergunta": "peça para ela se afastar do fogo e não usar o elevador",
+      "pergunta_simples": "Longe fogo. Elevador não.",
+      "opcoes": [
+        {
+          "id": "ok",
+          "icone": "✅",
+          "rotulo": "Entendi"
+        },
+        {
+          "id": "nao_consigo",
+          "icone": "🚫",
+          "rotulo": "Não consigo"
+        },
+        {
+          "id": "nao_sei",
+          "icone": "❓",
+          "rotulo": "Não sei"
+        }
+      ]
+    }
+  ]
+}
