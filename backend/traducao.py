@@ -22,9 +22,11 @@ def pergunta_para_icones(pergunta: str, caso: dict) -> dict:
     }
 
 
-def texto_para_frase(texto: str, caso: dict) -> str:
+def texto_para_frase(texto: str, caso: dict, pergunta: str = "") -> str:
     """Texto livre digitado pela pessoa -> frase clara, em 3ª pessoa, para a IA falar. MOCK.
 
+    `pergunta` = pergunta original do atendente (vazia se não houver). Serve para saber
+    de quem a pessoa está falando quando ela omite o sujeito (ex.: "respirar pouco").
     Sem prefixo: o agente já diz "Ela respondeu: ..." antes.
     """
     return texto.strip()

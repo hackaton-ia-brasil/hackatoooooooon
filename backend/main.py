@@ -153,7 +153,7 @@ def resposta_em_texto(resposta: dict, pergunta: dict, caso: dict) -> str:
         rotulos = {o["id"]: o["rotulo"] for o in pergunta.get("opcoes", [])}
         return rotulos.get(resposta.get("id"), resposta.get("id", ""))
     if tipo == "texto":
-        return traducao.texto_para_frase(resposta.get("texto", ""), caso)
+        return traducao.texto_para_frase(resposta.get("texto", ""), caso, pergunta.get("pergunta_original", ""))
     if tipo == "nao_entendi":
         return "nao_entendeu"
     return "sem_resposta"

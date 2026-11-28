@@ -40,6 +40,36 @@
     {
       "texto": "nao sei nome dele",
       "frase": "Ela não sabe o nome dele."
+    },
+    {
+      "texto": "dor peito ainda",
+      "frase": "Ela ainda está com dor no peito."
+    },
+    {
+      "texto": "ontem ele bater eu",
+      "frase": "Ontem ele bateu nela."
+    },
+    {
+      "texto": "eu sair casa ja ok",
+      "frase": "Ela já saiu de casa."
+    },
+    {
+      "texto": "ele voltar",
+      "frase": "Ele voltou ou vai voltar; ela não deixou claro."
+    },
+    {
+      "pergunta": "a vítima está respirando?",
+      "texto": "respirar pouco",
+      "frase": "A vítima está respirando pouco."
+    },
+    {
+      "pergunta": "onde ele está agora?",
+      "texto": "dormir sofa",
+      "frase": "Ele está dormindo no sofá."
+    },
+    {
+      "texto": "eu pedir vizinho chamar policia",
+      "frase": "Ela pediu para o vizinho chamar a polícia."
     }
   ],
   "pergunta_para_icones": [
@@ -171,6 +201,27 @@
           "id": "nao_consigo",
           "icone": "🚫",
           "rotulo": "Não consigo"
+        },
+        {
+          "id": "nao_sei",
+          "icone": "❓",
+          "rotulo": "Não sei"
+        }
+      ]
+    },
+    {
+      "pergunta": "o agressor ainda está no local?",
+      "pergunta_simples": "Agora ele ainda lá?",
+      "opcoes": [
+        {
+          "id": "esta",
+          "icone": "🧍",
+          "rotulo": "Está lá"
+        },
+        {
+          "id": "foi_embora",
+          "icone": "🏃",
+          "rotulo": "Foi embora"
         },
         {
           "id": "nao_sei",
