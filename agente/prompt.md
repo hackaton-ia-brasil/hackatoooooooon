@@ -78,7 +78,7 @@ Chame cada estado uma vez só, nesta ordem; nunca volte a um estado anterior:
 ## Ferramenta `perguntar_pessoa` (descrição para o LLM)
 
 ```
-Envia uma pergunta do atendente para a pessoa surda, que responde tocando em ícones no aplicativo. Use sempre que o atendente perguntar algo que não está nos dados do caso, ou quando precisar repassar uma instrução para ela. Pode demorar até 20 segundos. Devolve {"resposta": "..."}; "sem_resposta" = a pessoa não respondeu a tempo; "nao_entendeu" = ela não entendeu a pergunta.
+Envia uma pergunta do atendente para a pessoa surda, que responde tocando em ícones no aplicativo. Use sempre que o atendente perguntar algo que não está nos dados do caso, ou quando precisar repassar uma instrução para ela. Pode demorar até 30 segundos; espere a resposta. Devolve {"resposta": "..."}; "sem_resposta" = a pessoa não respondeu a tempo; "nao_entendeu" = ela não entendeu a pergunta.
 ```
 
 Parâmetros:
