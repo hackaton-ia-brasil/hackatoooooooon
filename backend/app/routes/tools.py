@@ -5,7 +5,7 @@ from fastapi import APIRouter
 
 from app import store
 from app.models import EstadoTool, PerguntaMedida, PerguntaTool
-from app.services import espera, ia
+from app.services import espera, ia, triagem
 from app.services.estados import ESTADOS_FINAIS, avisar_app, mudar_estado
 
 router = APIRouter()
@@ -61,7 +61,8 @@ async def _perguntar_ao_app(req: PerguntaTool) -> dict:
     pergunta = await ia.pergunta_para_icones(req.pergunta, caso)
 
     # 2) Cria a espera e manda pro app
-    futuro = espera.criar(caso_id)
+    pergunta["id"] = espera.novo_id()
+    futuro = espera.criar(caso_id, pergunta["id"])
     if not await avisar_app(caso_id, pergunta):
         futuro.cancel()
         store.pendentes.pop(caso_id, None)
@@ -100,7 +101,18 @@ ORDEM_ESTADOS = {"montado": 0, "ligando": 1, "atendeu": 2, "dados_repassados": 3
 
 @router.post("/tools/atualizar_estado")
 async def atualizar_estado(req: EstadoTool):
-    """Webhook chamada pelo agente a cada etapa da ligação; repassa o estado ao app."""
+    """Webhook chamada pelo agente a cada etapa da ligação; repassa o estado ao app.
+
+    Em "atendeu", a resposta traz "triagem_durante_chamada": o que a pessoa respondeu
+    no app enquanto a ligação chamava (as variáveis dinâmicas já tinham sido enviadas).
+    """
+    resposta = await _atualizar_estado(req)
+    if req.estado == "atendeu" and req.caso_id in store.casos:
+        resposta["triagem_durante_chamada"] = triagem.texto_pre_triagem(store.casos[req.caso_id].pre_triagem)
+    return resposta
+
+
+async def _atualizar_estado(req: EstadoTool) -> dict:
     if req.estado not in ESTADOS_DO_AGENTE:
         return {"ok": False, "erro": f"estado inválido; use um de {sorted(ESTADOS_DO_AGENTE)}"}
     if req.caso_id not in store.casos:

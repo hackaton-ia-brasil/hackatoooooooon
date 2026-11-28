@@ -77,3 +77,8 @@ def respondidas(tipo: str, respostas: list) -> list[dict]:
 def texto_para_agente(tipo: str, respostas: list) -> str:
     """Dynamic variable {{triagem}}: "Arma: Sem arma. Agressor no local: Foi embora." ("" se nada)."""
     return " ".join(f"{r['assunto']}: {r['rotulo']}." for r in respondidas(tipo, respostas))
+
+
+def texto_pre_triagem(pre_triagem: dict) -> str:
+    """Respostas dadas enquanto a ligação chamava: "A pessoa está respirando? Não. Tem sangue? Sim." ("" se nada)."""
+    return " ".join(f"{p.pergunta.strip()} {p.resposta.strip()}." for p in pre_triagem.values())
