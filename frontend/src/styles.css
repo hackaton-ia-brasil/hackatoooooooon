@@ -442,3 +442,64 @@ button:disabled { cursor: default; }
 .btn-opcao:active, .card-servico:active, .btn-sim:active, .btn-nao:active, .btn-grande:active { transform: scale(.98); }
 
 button:focus-visible, .input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+a.btn-secundario { color: var(--text); text-decoration: none; }
+
+.link-config {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.btn-voltar {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  padding: 0 8px 0 0;
+}
+
+.seletor-marca { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.chip-marca {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  background: #fff;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.chip-marca.ativo { background: var(--text); border-color: var(--text); color: #fff; }
+
+.bloco-config { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+
+.subtitulo { font-size: 20px; font-weight: 700; }
+
+.lista-passos { padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+
+.seletor-servico { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+.btn-servico-mini {
+  min-height: 84px;
+  border: 2px solid var(--border-input);
+  border-radius: 18px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.copiado { color: var(--green); font-weight: 700; }

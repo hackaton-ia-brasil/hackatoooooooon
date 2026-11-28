@@ -1,10 +1,16 @@
+import { Zap } from "lucide-react";
 import type { Servico } from "../contrato";
 import { LibrasPanel } from "../components/LibrasPanel";
 import { ServiceIcon } from "../components/ServiceIcon";
 import { Topo } from "../components/Topo";
 import { ORDEM_SERVICOS, SERVICOS } from "../servicos";
 
-export function TelaServico({ aoEscolher }: { aoEscolher: (s: Servico) => void }) {
+interface Props {
+  aoEscolher: (s: Servico) => void;
+  aoConfigurar: () => void;
+}
+
+export function TelaServico({ aoEscolher, aoConfigurar }: Props) {
   return (
     <div className="tela">
       <Topo passo="1 de 2" />
@@ -26,6 +32,10 @@ export function TelaServico({ aoEscolher }: { aoEscolher: (s: Servico) => void }
           );
         })}
       </div>
+      <button className="link-config" onClick={aoConfigurar}>
+        <Zap size={18} />
+        Configurar atalho rápido
+      </button>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import type { EstadoLigacao, EventoPergunta } from "./contrato";
 
-export type Tela = "servico" | "endereco" | "ajuste" | "ligando" | "conversa";
+export type Tela = "configurar" | "servico" | "endereco" | "ajuste" | "ligando" | "conversa";
 
 export interface Local {
   endereco: string;

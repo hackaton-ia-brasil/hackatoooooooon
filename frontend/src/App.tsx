@@ -3,6 +3,7 @@ import { conectar, criarCaso, type Conexao } from "./api";
 import type { EventoBackend, RespostaVitima, Servico } from "./contrato";
 import { enderecoDe, localDemo, obterPosicao, type Posicao } from "./geo";
 import { TelaAjuste } from "./telas/TelaAjuste";
+import { TelaConfigurar } from "./telas/TelaConfigurar";
 import { TelaConversa } from "./telas/TelaConversa";
 import { TelaEndereco } from "./telas/TelaEndereco";
 import { TelaLigando } from "./telas/TelaLigando";
@@ -23,9 +24,10 @@ function servicoDaUrl(): Servico | null {
 }
 
 const SERVICO_INICIAL = servicoDaUrl();
+const CONFIGURAR = new URLSearchParams(location.search).has("configurar");
 
 export default function App() {
-  const [tela, setTela] = useState<Tela>(SERVICO_INICIAL ? "endereco" : "servico");
+  const [tela, setTela] = useState<Tela>(CONFIGURAR ? "configurar" : SERVICO_INICIAL ? "endereco" : "servico");
   const [servico, setServico] = useState<Servico>(SERVICO_INICIAL ?? "samu");
   const [local, setLocal] = useState<Local | null>(null);
   const [status, setStatus] = useState<StatusLigacao>(STATUS_INICIAL);
@@ -127,12 +129,14 @@ export default function App() {
 
   return (
     <main className="app">
+      {tela === "configurar" && <TelaConfigurar aoVoltar={() => setTela("servico")} />}
       {tela === "servico" && (
         <TelaServico
           aoEscolher={(s) => {
             setServico(s);
             setTela("endereco");
           }}
+          aoConfigurar={() => setTela("configurar")}
         />
       )}
       {tela === "endereco" && (
