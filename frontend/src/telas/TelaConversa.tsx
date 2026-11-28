@@ -1,8 +1,8 @@
-import { AlertTriangle, ArrowUp, Camera, Check, Clock, Ear, Hand, MapPin, Phone, RotateCcw, Truck } from "lucide-react";
+import { AlertTriangle, ArrowUp, Camera, Check, Clock, Ear, MapPin, Phone, RotateCcw, Truck } from "lucide-react";
 import { useState } from "react";
 import type { RespostaVitima, Servico } from "../contrato";
 import { LibrasPanel } from "../components/LibrasPanel";
-import { visualOpcao } from "../components/IconeOpcao";
+import { GradeOpcoes } from "../components/GradeOpcoes";
 import { Topo } from "../components/Topo";
 import { SERVICOS } from "../servicos";
 import type { Pergunta, StatusLigacao } from "../tipos";
@@ -54,8 +54,6 @@ export function TelaConversa({ servico, status, pergunta, enviada, aoResponder, 
 
   const libras = pergunta && librasSel?.pid === pergunta.pergunta_id ? librasSel : null;
 
-  const colunas = pergunta && (pergunta.opcoes.length === 2 || pergunta.opcoes.length === 4) ? 2 : 3;
-
   return (
     <div className="tela tela-conversa">
       <Topo />
@@ -85,30 +83,13 @@ export function TelaConversa({ servico, status, pergunta, enviada, aoResponder, 
             texto={libras?.texto ?? pergunta.pergunta_simples}
             altura={196}
           />
-          <div className="grade-opcoes" style={{ gridTemplateColumns: `repeat(${colunas}, 1fr)` }}>
-            {pergunta.opcoes.map((o) => {
-              const v = visualOpcao(o.icone);
-              return (
-                <div key={o.id} className="coluna-opcao">
-                  <button
-                    className="card btn-opcao"
-                    onClick={() => aoResponder({ tipo: "opcao", pergunta_id: pergunta.pergunta_id, id: o.id })}
-                  >
-                    <span className="bloco-icone" style={{ width: 76, height: 76, background: v.tint }}>
-                      <v.Icone size={56} color={v.cor} strokeWidth={1.6} />
-                    </span>
-                    <span>{o.rotulo}</span>
-                  </button>
-                  <button className="btn-libras" onClick={() =>
-                      setLibrasSel((a) => ({ pid: pergunta.pergunta_id, texto: o.rotulo, n: (a?.n ?? 0) + 1 }))
-                    }>
-                    <Hand size={20} />
-                    Libras
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+          <GradeOpcoes
+            opcoes={pergunta.opcoes}
+            aoEscolher={(o) => aoResponder({ tipo: "opcao", pergunta_id: pergunta.pergunta_id, id: o.id })}
+            aoLibras={(o) =>
+              setLibrasSel((a) => ({ pid: pergunta.pergunta_id, texto: o.rotulo, n: (a?.n ?? 0) + 1 }))
+            }
+          />
           {pergunta.permite_texto_livre && (
             <form
               className="linha-texto"
