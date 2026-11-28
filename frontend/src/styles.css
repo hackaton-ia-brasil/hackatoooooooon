@@ -309,15 +309,15 @@ button:disabled { cursor: default; }
   font-weight: 700;
 }
 
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 5px 10px;
   border-radius: 999px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -389,6 +389,8 @@ button:disabled { cursor: default; }
   gap: 10px;
 }
 
+.rodape-conversa .btn-secundario { font-size: 16px; line-height: 1.1; padding: 6px 10px; }
+
 .tracejado { border-style: dashed; border-color: var(--blue-dashed); color: var(--blue); flex-wrap: wrap; gap: 4px 8px; }
 
 .em-breve {
@@ -438,3 +440,16 @@ button:disabled { cursor: default; }
 #vlibras-app-root { visibility: hidden; }
 
 .vl-com-painel #vlibras-app-root { visibility: visible; }
+
+.tela-conversa { gap: 12px; }
+
+.mini-endereco {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.btn-opcao:active, .card-servico:active, .btn-sim:active, .btn-nao:active, .btn-grande:active { transform: scale(.98); }
+
+button:focus-visible, .input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }

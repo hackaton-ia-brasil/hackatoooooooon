@@ -57,7 +57,7 @@ export function TelaConversa({ servico, status, pergunta, enviada, aoResponder, 
   const colunas = pergunta && (pergunta.opcoes.length === 2 || pergunta.opcoes.length === 4) ? 2 : 3;
 
   return (
-    <div className="tela">
+    <div className="tela tela-conversa">
       <Topo />
       <div className="chips">
         {status.atendeu && <Chip tipo="verde" icone={<Phone size={20} />} texto={`${info.numero} na linha`} />}
