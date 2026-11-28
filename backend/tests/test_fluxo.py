@@ -130,7 +130,10 @@ def test_nao_entendi(client, em_paralelo):
         assert chamada.result(timeout=5).json()["resposta"] == NAO_ENTENDEU
 
 
-def test_texto_livre(client, em_paralelo):
+def test_texto_livre_frase_reserva(client, em_paralelo, monkeypatch):
+    """Sem a função do Gustavo, a frase reserva repassa o texto sem prefixo."""
+    from app.services import ia
+    monkeypatch.setattr(ia, "_real_texto_para_frase", None)
     caso_id = criar_e_ligar(client)
     with client.websocket_connect(f"/ws/{caso_id}") as ws:
         ws.receive_json()
