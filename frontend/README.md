@@ -28,14 +28,11 @@ Para simular o atendente: `POST /tools/atualizar_estado {"caso_id": "...", "esta
 ## Build
 
 ```bash
-npm run build   # gera frontend/dist/
+VITE_MOCK=false npm run build   # gera frontend/dist/
 ```
 
-No FastAPI, monte o `dist/` depois das rotas da API (o `GET /` de saúde precisaria ir para outra rota, ex. `/saude`). Assim o túnel do ngrok serve app e API na mesma origem, com HTTPS, e dá para abrir no celular:
-
-```python
-app.mount("/", StaticFiles(directory="frontend/dist", html=True), name="app")
-```
+Use sempre `VITE_MOCK=false` no build: o `.env` copiado do exemplo tem `VITE_MOCK=true`, e o app compilado ficaria no modo de mentira.
+Com `frontend/dist/` pronto, o backend serve o app em `/` (a API continua nas mesmas rotas; saúde em `GET /saude`). Pelo túnel do ngrok, app e API ficam no mesmo endereço, com HTTPS, e dá para abrir no celular.
 
 ## Contrato
 
@@ -51,7 +48,7 @@ Os tipos internos do app estão em [`src/contrato.ts`](src/contrato.ts). Em modo
 | `pergunta_id` | o backend não manda; o app gera um |
 | `icone` | emoji do backend; o app usa o `id` da opção (`sim`, `nao`, `arma`…) para escolher o ícone e, se não conhecer, mostra o emoji |
 | respostas | `opcao`, `texto`, `nao_entendi` (o campo extra `pergunta_id` é ignorado pelo backend) |
-| `pre_resposta` | **falta implementar no backend** (hoje o WebSocket ignora; ver "Pré-triagem") |
+| `pre_resposta` | guardado no caso; o agente recebe tudo quando o atendente atende (ver "Pré-triagem") |
 
 Formato interno (o mesmo do mock):
 
@@ -116,13 +113,13 @@ Regras:
 
 No mock, a primeira pergunta do atendente é sempre uma que não está na pré-triagem, e a segunda é a primeira pré-pergunta que ficou sem resposta (se houver). Isso mostra que a IA não repete o que já sabe.
 
-### O que falta no backend
+### Como o backend usa
 
-1. **`ws.py`:** aceitar `pre_resposta` (hoje só `opcao`, `texto` e `nao_entendi` passam) e guardar em `caso.pre_triagem`. Uma resposta nova para o mesmo `pergunta_id` substitui a anterior.
-2. **Contexto no atendimento:** as variáveis dinâmicas da ElevenLabs são definidas quando a ligação começa, e as respostas chegam depois. Criar a webhook tool `obter_contexto_caso` (devolve serviço, endereço e a pré-triagem atual) e mandar o agente chamá-la **antes** da frase de abertura.
-3. **Abertura:** "Chamada de acessibilidade para pessoa surda. [serviço] na [endereço]. Segundo a pessoa: [assunto: rótulo, …]." Respostas `nao_sei` entram como "a pessoa não sabe [assunto]". A IA nunca inventa: só repassa o que a vítima tocou, sempre como "segundo a pessoa".
-4. **Não repetir:** quando o atendente perguntar algo que já está na pré-triagem, a IA responde sozinha, sem mandar a pergunta para a tela.
-5. **Aposentar a triagem antiga:** `GET /triagem/{tipo}`, o campo `triagem` do `POST /casos` (o app manda `[]`) e a variável `{{triagem}}` deixam de ser usados. A lista de perguntas do `services/triagem.py` foi incorporada à do app.
+1. **`ws.py`** guarda cada `pre_resposta` em `caso.pre_triagem`. Uma resposta nova para o mesmo `pergunta_id` substitui a anterior. Mensagem incompleta é ignorada.
+2. **Contexto no atendimento:** as variáveis dinâmicas da ElevenLabs são definidas quando a ligação começa, e as respostas chegam depois. Por isso o agente as recebe na resposta de `atualizar_estado("atendeu")`, que ele já chama assim que o atendente responde, no campo `triagem_durante_chamada` (ex.: "A pessoa está respirando? Não respira.").
+3. **Abertura:** o agente fala o endereço e, logo depois, essas respostas numa frase só, sem esperar o atendente perguntar. Quando o atendente pergunta algo que já está ali, o agente responde sozinho, sem mandar a pergunta para a tela.
+4. **Limite:** o que a pessoa responder depois do atendimento não entra na fala inicial; daí em diante vale `perguntar_pessoa`.
+5. **Triagem antiga:** `GET /triagem/{tipo}`, o campo `triagem` do `POST /casos` e a variável `{{triagem}}` continuam funcionando no backend, mas o app não usa mais (manda `triagem: []`).
 
 ## Atalho rápido e instalação
 
