@@ -43,7 +43,7 @@ Os tipos internos do app estão em [`src/contrato.ts`](src/contrato.ts). Em modo
 
 | App | Backend |
 |---|---|
-| criar caso | `POST /casos` com `{tipo, lat, lon, endereco, triagem: []}` (`bombeiros` vira `bombeiro`); resposta `id` |
+| criar caso | `POST /casos` com `{tipo, lat, lon, endereco, complemento, referencia, triagem: []}` (`bombeiros` vira `bombeiro`); resposta `id`. `complemento` e `referencia` só levam o que a pessoa escreveu (vazios se não escreveu) |
 | ligar | `POST /casos/{id}/ligar`, chamado assim que o WebSocket abre (a ligação não espera nada) |
 | WebSocket | `/ws/{id}` |
 | `central_atendeu` | estado `atendeu` (`montado` é ignorado) |
@@ -131,7 +131,7 @@ No mock, a primeira pergunta do atendente é sempre uma que não está na pré-t
 
 ## Localização e VLibras
 
-- GPS com limite de 10 s. Se falhar ou for negado: no mock, usa o endereço de demonstração (Av. Epitácio Pessoa, 1000, Tambaú); em modo real, nunca propõe endereço falso e vai direto para "Não achamos sua localização", com o campo de endereço aberto e o mapa do Brasil (`lat`/`lon` vão como `null` se a pessoa só escrever). Endereço via Nominatim; mapa Leaflet + OpenStreetMap.
+- GPS com limite de 10 s. Se falhar ou for negado: no mock, usa o endereço de demonstração (Av. Epitácio Pessoa, 1000, Tambaú); em modo real, nunca propõe endereço falso e vai direto para "Não achamos sua localização", com o campo de endereço aberto e o mapa do Brasil (`lat`/`lon` vão como `null` se a pessoa só escrever). Endereço via Nominatim; mapa Leaflet + OpenStreetMap. Nas telas de endereço, "Adicionar número ou referência" abre dois campos opcionais (número/casa/apto e ponto de referência).
 - VLibras: widget oficial (`vlibras-plugin.js`) com a avatar Hosana, aberto automaticamente e posicionado sobre o `LibrasPanel` de cada tela. A tradução é disparada por um clique sintético no texto do painel. Os outros cliques do app são marcados para o widget ignorar, então os botões funcionam com um toque. Se o VLibras não carregar, o painel mostra só a mão e o texto.
 
 ## Conexão e vibração

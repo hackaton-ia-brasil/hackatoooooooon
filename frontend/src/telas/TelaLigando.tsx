@@ -13,6 +13,7 @@ import type { Local } from "../tipos";
 interface Props {
   servico: Servico;
   local: Local;
+  complemento: string;
   respondidas: PreResposta[];
   reconectando: boolean;
   vibracao: boolean;
@@ -24,6 +25,7 @@ interface Props {
 export function TelaLigando({
   servico,
   local,
+  complemento,
   respondidas,
   reconectando,
   vibracao,
@@ -155,7 +157,9 @@ export function TelaLigando({
             <span className="bloco-icone" style={{ width: 72, height: 72, background: "var(--red-tint)" }}>
               <MapPin size={44} color="var(--red)" strokeWidth={1.6} />
             </span>
-            <span className="mini-endereco">{local.curto}</span>
+            <span className="mini-endereco">
+              {complemento.trim() ? `${local.curto}, ${complemento.trim()}` : local.curto}
+            </span>
           </div>
           <div className="mini">
             <span className="bloco-icone" style={{ width: 72, height: 72, background: "var(--blue-tint)" }}>

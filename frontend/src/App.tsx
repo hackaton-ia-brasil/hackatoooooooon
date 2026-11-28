@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { conectar, criarCaso, MOCK, type Conexao } from "./api";
+import type { ExtrasEndereco } from "./components/CamposEndereco";
 import type { EventoBackend, MensagemApp, PreResposta, RespostaVitima, Servico } from "./contrato";
 import { enderecoDe, localDemo, obterPosicao, type Posicao } from "./geo";
 import { TelaAjuste } from "./telas/TelaAjuste";
@@ -60,6 +61,13 @@ export default function App() {
 
   const [gps, setGps] = useState<Posicao | null>(null);
   const [semGps, setSemGps] = useState(false);
+  const [extras, setExtras] = useState<ExtrasEndereco>({ complemento: "", referencia: "" });
+  const extrasRef = useRef(extras);
+
+  const mudarExtras = (v: ExtrasEndereco) => {
+    extrasRef.current = v;
+    setExtras(v);
+  };
   const [vibracao, setVibracao] = useState(false);
   const vibracaoRef = useRef(false);
   const servicoRef = useRef<Servico>(servico);
@@ -142,6 +150,8 @@ export default function App() {
         lat: l.lat,
         lon: l.lon,
         endereco_corrigido: l.corrigido,
+        complemento: extrasRef.current.complemento,
+        referencia: extrasRef.current.referencia,
       });
       if (minha !== tentativa.current) return;
       conexao.current = conectar(
@@ -199,15 +209,22 @@ export default function App() {
         />
       )}
       {tela === "endereco" && (
-        <TelaEndereco local={local} aoSim={() => local && ligar(local)} aoNao={() => setTela("ajuste")} />
+        <TelaEndereco
+          local={local}
+          extras={extras}
+          aoExtras={mudarExtras}
+          aoSim={() => local && ligar(local)}
+          aoNao={() => setTela("ajuste")}
+        />
       )}
       {tela === "ajuste" && (gps || semGps) && (
-        <TelaAjuste local={local} gps={gps} aoConfirmar={ligar} />
+        <TelaAjuste local={local} gps={gps} extras={extras} aoExtras={mudarExtras} aoConfirmar={ligar} />
       )}
       {tela === "ligando" && local && (
         <TelaLigando
           servico={servico}
           local={local}
+          complemento={extras.complemento}
           respondidas={preRespostas}
           reconectando={status.reconectando}
           vibracao={vibracao}
