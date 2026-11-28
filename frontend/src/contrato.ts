@@ -3,8 +3,8 @@ export type Servico = "policia" | "bombeiros" | "samu";
 export interface CriarCasoRequest {
   servico: Servico;
   endereco: string;
-  lat: number;
-  lon: number;
+  lat: number | null;
+  lon: number | null;
   endereco_corrigido: boolean;
 }
 

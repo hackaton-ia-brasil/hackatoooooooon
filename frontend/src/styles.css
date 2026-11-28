@@ -428,7 +428,7 @@ button:disabled { cursor: default; }
 
 #vlibras-app-root { visibility: hidden; }
 
-.vl-com-painel #vlibras-app-root { visibility: visible; }
+.vl-com-painel.vl-estilizado #vlibras-app-root { visibility: visible; }
 
 .tela-conversa { gap: 12px; }
 
@@ -552,3 +552,24 @@ a.btn-secundario { color: var(--text); text-decoration: none; }
 .ligando-compacto .titulo { font-size: 26px; }
 
 .emoji-opcao { font-size: 48px; line-height: 1; }
+
+.titulo-icone { display: flex; align-items: center; gap: 10px; }
+
+.btn-vibracao {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  background: #fff;
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.btn-vibracao.ligada { background: var(--text); border-color: var(--text); color: #fff; }
+
+.rodape-ligando { display: flex; gap: 10px; }
+.rodape-ligando .btn-secundario { flex: 1; }

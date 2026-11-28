@@ -79,6 +79,7 @@ function aguardarPlayer() {
       st.id = "estilo-socorro";
       st.textContent = ESTILO_INTERNO;
       sombra.appendChild(st);
+      document.documentElement.classList.add("vl-estilizado");
     }
     const status = host?.dataset.status;
     if (status === "idle" || status === "playing") {
@@ -90,7 +91,7 @@ function aguardarPlayer() {
       estado = "falhou";
       avisar(false);
     }
-  }, 300);
+  }, 100);
 }
 
 export function vlibrasPronto() {

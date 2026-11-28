@@ -16,8 +16,8 @@ export function TelaEndereco({ local, aoSim, aoNao }: Props) {
       <Topo passo="2 de 2" />
       <LibrasPanel texto="Você está neste lugar agora?" />
       <h1 className="titulo">Você está aqui?</h1>
-      {local ? (
-        <Mapa pos={local} altura={230}>
+      {local && local.lat !== null && local.lon !== null ? (
+        <Mapa pos={{ lat: local.lat, lon: local.lon }} altura={230}>
           <div className="faixa-endereco">
             <MapPin size={22} color="var(--red)" />
             {local.curto}

@@ -5,8 +5,8 @@ export type Tela = "configurar" | "servico" | "endereco" | "ajuste" | "ligando" 
 export interface Local {
   endereco: string;
   curto: string;
-  lat: number;
-  lon: number;
+  lat: number | null;
+  lon: number | null;
   corrigido: boolean;
 }
 
@@ -16,6 +16,7 @@ export interface StatusLigacao {
   repassado: boolean;
   confirmado: boolean;
   caiu: boolean;
+  reconectando: boolean;
 }
 
 export type Pergunta = EventoPergunta;

@@ -16,6 +16,7 @@ interface Props {
   pos: Posicao;
   altura: number;
   arrastavel?: boolean;
+  zoom?: number;
   aoMover?: (p: Posicao) => void;
   children?: ReactNode;
 }
@@ -43,7 +44,7 @@ class Protecao extends Component<{ fallback: ReactNode; children: ReactNode }, {
   }
 }
 
-export function Mapa({ pos, altura, arrastavel = false, aoMover, children }: Props) {
+export function Mapa({ pos, altura, arrastavel = false, zoom = 17, aoMover, children }: Props) {
   const fallback = (
     <div className="mapa mapa-fallback" style={{ height: altura }}>
       <MapPin size={56} color="var(--red)" fill="var(--red-tint)" />
@@ -55,7 +56,7 @@ export function Mapa({ pos, altura, arrastavel = false, aoMover, children }: Pro
       <div className="mapa" style={{ height: altura }}>
         <MapContainer
           center={[pos.lat, pos.lon]}
-          zoom={17}
+          zoom={zoom}
           zoomControl={false}
           attributionControl={false}
           dragging={arrastavel}

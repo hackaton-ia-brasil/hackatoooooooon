@@ -1,7 +1,8 @@
-import { AlertTriangle, ArrowUp, Camera, Check, Clock, Ear, MapPin, Phone, RotateCcw, Truck } from "lucide-react";
+import { AlertTriangle, ArrowUp, Camera, Check, Clock, Ear, MapPin, RefreshCw, Phone, RotateCcw, Truck } from "lucide-react";
 import { useState } from "react";
 import type { RespostaVitima, Servico } from "../contrato";
 import { LibrasPanel } from "../components/LibrasPanel";
+import { BotaoVibracao } from "../components/BotaoVibracao";
 import { GradeOpcoes } from "../components/GradeOpcoes";
 import { Topo } from "../components/Topo";
 import { SERVICOS } from "../servicos";
@@ -12,6 +13,8 @@ interface Props {
   status: StatusLigacao;
   pergunta: Pergunta | null;
   enviada: boolean;
+  vibracao: boolean;
+  aoVibracao: (v: boolean) => void;
   aoResponder: (r: RespostaVitima) => void;
   aoTentarDeNovo: () => void;
 }
@@ -25,7 +28,16 @@ function Chip({ tipo, icone, texto }: { tipo: "verde" | "ambar" | "vermelho"; ic
   );
 }
 
-export function TelaConversa({ servico, status, pergunta, enviada, aoResponder, aoTentarDeNovo }: Props) {
+export function TelaConversa({
+  servico,
+  status,
+  pergunta,
+  enviada,
+  vibracao,
+  aoVibracao,
+  aoResponder,
+  aoTentarDeNovo,
+}: Props) {
   const [texto, setTexto] = useState("");
   const [librasSel, setLibrasSel] = useState<{ pid: string; texto: string; n: number } | null>(null);
   const info = SERVICOS[servico];
@@ -58,6 +70,7 @@ export function TelaConversa({ servico, status, pergunta, enviada, aoResponder, 
     <div className="tela tela-conversa">
       <Topo />
       <div className="chips">
+        {status.reconectando && <Chip tipo="ambar" icone={<RefreshCw size={20} />} texto="Reconectando…" />}
         {status.atendeu && <Chip tipo="verde" icone={<Phone size={20} />} texto={`${info.numero} na linha`} />}
         {status.repassado && <Chip tipo="verde" icone={<MapPin size={20} />} texto="Endereço repassado" />}
         {status.confirmado ? (
@@ -65,6 +78,7 @@ export function TelaConversa({ servico, status, pergunta, enviada, aoResponder, 
         ) : (
           <Chip tipo="ambar" icone={<Clock size={20} />} texto="Socorro ainda não confirmado" />
         )}
+        <BotaoVibracao servico={servico} ligada={vibracao} aoMudar={aoVibracao} />
       </div>
 
       {enviada ? (

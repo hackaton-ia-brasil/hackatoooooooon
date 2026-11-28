@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { conectar, criarCaso, type Conexao } from "./api";
+import { conectar, criarCaso, MOCK, type Conexao } from "./api";
 import type { EventoBackend, MensagemApp, PreResposta, RespostaVitima, Servico } from "./contrato";
 import { enderecoDe, localDemo, obterPosicao, type Posicao } from "./geo";
 import { TelaAjuste } from "./telas/TelaAjuste";
@@ -9,6 +9,7 @@ import { TelaEndereco } from "./telas/TelaEndereco";
 import { TelaLigando } from "./telas/TelaLigando";
 import { TelaServico } from "./telas/TelaServico";
 import type { Local, Pergunta, StatusLigacao, Tela } from "./tipos";
+import { vibrarEstado, vibrarEvento } from "./vibracao";
 
 const STATUS_INICIAL: StatusLigacao = {
   atual: "ligando",
@@ -16,6 +17,7 @@ const STATUS_INICIAL: StatusLigacao = {
   repassado: false,
   confirmado: false,
   caiu: false,
+  reconectando: false,
 };
 
 function servicoDaUrl(): Servico | null {
@@ -57,13 +59,32 @@ export default function App() {
   };
 
   const [gps, setGps] = useState<Posicao | null>(null);
+  const [semGps, setSemGps] = useState(false);
+  const [vibracao, setVibracao] = useState(false);
+  const vibracaoRef = useRef(false);
+  const servicoRef = useRef<Servico>(servico);
+  const ultimoEstado = useRef<string | null>(null);
+
+  const mudarVibracao = (v: boolean) => {
+    vibracaoRef.current = v;
+    setVibracao(v);
+  };
+
+  useEffect(() => {
+    servicoRef.current = servico;
+  }, [servico]);
 
   useEffect(() => {
     let ativo = true;
     obterPosicao(5000)
-      .then((p) => (p ? enderecoDe(p, false) : localDemo()))
+      .then((p) => (p ? enderecoDe(p, false) : MOCK ? localDemo() : null))
       .then((l) => {
         if (!ativo) return;
+        if (!l || l.lat === null || l.lon === null) {
+          setSemGps(true);
+          setTela((t) => (t === "endereco" ? "ajuste" : t));
+          return;
+        }
         setGps({ lat: l.lat, lon: l.lon });
         setLocal((atual) => atual ?? l);
       });
@@ -74,8 +95,16 @@ export default function App() {
 
   const aoEvento = useCallback((e: EventoBackend) => {
     if (e.tipo === "pergunta") {
+      clearTimeout(timerEnviada.current);
+      setEnviada(false);
       setPergunta(e);
+      setTela("conversa");
+      vibrarEvento("nova_pergunta", servicoRef.current, vibracaoRef.current);
       return;
+    }
+    if (ultimoEstado.current !== e.estado) {
+      ultimoEstado.current = e.estado;
+      vibrarEstado(e.estado, servicoRef.current, vibracaoRef.current);
     }
     setStatus((s) => {
       const n = { ...s, atual: e.estado };
@@ -98,6 +127,7 @@ export default function App() {
   const ligar = async (l: Local) => {
     encerrar();
     pendentes.current = [...preRef.current];
+    ultimoEstado.current = null;
     const minha = tentativa.current;
     setLocal(l);
     setStatus(STATUS_INICIAL);
@@ -114,10 +144,16 @@ export default function App() {
         endereco_corrigido: l.corrigido,
       });
       if (minha !== tentativa.current) return;
-      conexao.current = conectar(caso_id, servico, aoEvento, () => {
-        caiu();
-        setTela("conversa");
-      });
+      conexao.current = conectar(
+        caso_id,
+        servico,
+        aoEvento,
+        () => {
+          caiu();
+          setTela("conversa");
+        },
+        (sim) => setStatus((s) => ({ ...s, reconectando: sim })),
+      );
       pendentes.current.splice(0).forEach((m) => conexao.current?.enviar(m));
     } catch (err) {
       console.error(err);
@@ -129,6 +165,7 @@ export default function App() {
 
   const responder = (r: RespostaVitima) => {
     enviar(r);
+    vibrarEvento("toque", servico, vibracao);
     setPergunta(null);
     setEnviada(true);
     clearTimeout(timerEnviada.current);
@@ -156,7 +193,7 @@ export default function App() {
           aoEscolher={(s) => {
             setServico(s);
             limparPre();
-            setTela("endereco");
+            setTela(semGps ? "ajuste" : "endereco");
           }}
           aoConfigurar={() => setTela("configurar")}
         />
@@ -164,12 +201,17 @@ export default function App() {
       {tela === "endereco" && (
         <TelaEndereco local={local} aoSim={() => local && ligar(local)} aoNao={() => setTela("ajuste")} />
       )}
-      {tela === "ajuste" && local && gps && <TelaAjuste local={local} gps={gps} aoConfirmar={ligar} />}
+      {tela === "ajuste" && (gps || semGps) && (
+        <TelaAjuste local={local} gps={gps} aoConfirmar={ligar} />
+      )}
       {tela === "ligando" && local && (
         <TelaLigando
           servico={servico}
           local={local}
           respondidas={preRespostas}
+          reconectando={status.reconectando}
+          vibracao={vibracao}
+          aoVibracao={mudarVibracao}
           aoPreResposta={registrarPre}
           aoCancelar={cancelar}
         />
@@ -180,6 +222,8 @@ export default function App() {
           status={status}
           pergunta={pergunta}
           enviada={enviada}
+          vibracao={vibracao}
+          aoVibracao={mudarVibracao}
           aoResponder={responder}
           aoTentarDeNovo={() => local && ligar(local)}
         />

@@ -84,59 +84,93 @@ function traduzir(bruto: Record<string, unknown>): EventoBackend | null {
   return null;
 }
 
+const ESTADOS_FINAIS = new Set<EstadoLigacao>(["socorro_confirmado", "sem_confirmacao", "ligacao_caiu"]);
+const MAX_TENTATIVAS = 5;
+
 export function conectar(
   casoId: string,
   servico: Servico,
   aoEvento: (e: EventoBackend) => void,
   aoCair: () => void,
+  aoReconectando: (sim: boolean) => void = () => {},
 ): Conexao {
   if (MOCK) return conectarMock(servico, aoEvento);
-  const ws = new WebSocket(urlWs(casoId));
   const fila: string[] = [];
+  let ws: WebSocket | null = null;
   let fechadoPorMim = false;
+  let terminou = false;
   let ligou = false;
-  const cair = () => {
+  let tentativas = 0;
+  let timer: number | undefined;
+
+  const desistir = () => {
     if (fechadoPorMim) return;
     fechadoPorMim = true;
-    ws.close();
+    clearTimeout(timer);
+    ws?.close();
+    aoReconectando(false);
     aoCair();
   };
-  ws.onopen = () => {
-    fila.splice(0).forEach((m) => ws.send(m));
+
+  const ligar = () => {
     if (ligou) return;
     ligou = true;
     fetch(`${BASE}/casos/${casoId}/ligar`, { method: "POST" })
       .then((r) => {
-        if (!r.ok) {
+        if (!r.ok && r.status !== 409) {
           console.error("ligar falhou", r.status);
-          cair();
+          desistir();
         }
       })
       .catch((err) => {
         console.error("ligar falhou", err);
-        cair();
+        desistir();
       });
   };
-  ws.onmessage = (msg) => {
-    try {
-      const e = traduzir(JSON.parse(msg.data));
-      if (e) aoEvento(e);
-    } catch (err) {
-      console.error("evento inválido", err);
-    }
+
+  const abrir = () => {
+    const atual = new WebSocket(urlWs(casoId));
+    ws = atual;
+    atual.onopen = () => {
+      if (tentativas > 0) aoReconectando(false);
+      tentativas = 0;
+      fila.splice(0).forEach((m) => atual.send(m));
+      ligar();
+    };
+    atual.onmessage = (msg) => {
+      try {
+        const e = traduzir(JSON.parse(msg.data));
+        if (!e) return;
+        if (e.tipo === "estado" && ESTADOS_FINAIS.has(e.estado)) terminou = true;
+        aoEvento(e);
+      } catch (err) {
+        console.error("evento inválido", err);
+      }
+    };
+    atual.onclose = () => {
+      if (fechadoPorMim || terminou || ws !== atual) return;
+      tentativas += 1;
+      if (tentativas > MAX_TENTATIVAS) {
+        desistir();
+        return;
+      }
+      aoReconectando(true);
+      timer = window.setTimeout(abrir, 1000 * 2 ** (tentativas - 1));
+    };
   };
-  ws.onclose = () => {
-    if (!fechadoPorMim) aoCair();
-  };
+
+  abrir();
+
   return {
     enviar(r) {
       const m = JSON.stringify(r);
-      if (ws.readyState === WebSocket.OPEN) ws.send(m);
+      if (ws?.readyState === WebSocket.OPEN) ws.send(m);
       else fila.push(m);
     },
     fechar() {
       fechadoPorMim = true;
-      ws.close();
+      clearTimeout(timer);
+      ws?.close();
     },
   };
 }

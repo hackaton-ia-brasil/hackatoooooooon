@@ -1,6 +1,7 @@
-import { Check, Hand, MapPin, SkipForward } from "lucide-react";
+import { Check, Hand, MapPin, RefreshCw, SkipForward } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Opcao, PreResposta, Servico } from "../contrato";
+import { BotaoVibracao } from "../components/BotaoVibracao";
 import { GradeOpcoes } from "../components/GradeOpcoes";
 import { visualOpcao } from "../components/IconeOpcao";
 import { LibrasPanel } from "../components/LibrasPanel";
@@ -13,35 +14,47 @@ interface Props {
   servico: Servico;
   local: Local;
   respondidas: PreResposta[];
+  reconectando: boolean;
+  vibracao: boolean;
+  aoVibracao: (v: boolean) => void;
   aoPreResposta: (r: PreResposta) => void;
   aoCancelar: () => void;
 }
 
-export function TelaLigando({ servico, local, respondidas, aoPreResposta, aoCancelar }: Props) {
+export function TelaLigando({
+  servico,
+  local,
+  respondidas,
+  reconectando,
+  vibracao,
+  aoVibracao,
+  aoPreResposta,
+  aoCancelar,
+}: Props) {
   const info = SERVICOS[servico];
   const perguntas = PRE_TRIAGEM[servico];
-  const puladas = useRef(new Set<string>());
-  const dispensada = (i: number) => {
-    const id = perguntas[i]?.id;
-    return puladas.current.has(id) || respondidas.some((r) => r.pergunta_id === id);
-  };
-  const proximaDesde = (i: number) => {
+  const proximaDesde = (i: number, puladas: string[]) => {
     let n = i;
-    while (n < perguntas.length && dispensada(n)) n++;
+    while (
+      n < perguntas.length &&
+      (puladas.includes(perguntas[n].id) || respondidas.some((r) => r.pergunta_id === perguntas[n].id))
+    )
+      n++;
     return n;
   };
 
-  const [indice, setIndice] = useState(() => proximaDesde(0));
+  const [puladas, setPuladas] = useState<string[]>([]);
+  const [indice, setIndice] = useState(() => proximaDesde(0, []));
   const [retorno, setRetorno] = useState(false);
   const [libras, setLibras] = useState<{ texto: string; n: number } | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const avancar = () => {
+  const avancar = (lista = puladas) => {
     setLibras(null);
     setRetorno(false);
-    setIndice((i) => proximaDesde(i + 1));
+    setIndice((i) => proximaDesde(i + 1, lista));
   };
 
   const escolher = (o: Opcao) => {
@@ -55,19 +68,23 @@ export function TelaLigando({ servico, local, respondidas, aoPreResposta, aoCanc
       id: o.id,
       rotulo: o.rotulo,
     });
-    PULAR_SE[p.id]?.[o.id]?.forEach((id) => puladas.current.add(id));
+    const novas = [...puladas, ...(PULAR_SE[p.id]?.[o.id] ?? [])];
+    setPuladas(novas);
     if (semRetornoEntre(p.id, o.id)) {
-      avancar();
+      avancar(novas);
       return;
     }
     setRetorno(true);
-    timer.current = window.setTimeout(avancar, 600);
+    timer.current = window.setTimeout(() => avancar(novas), 600);
   };
 
   const cancelar = (
-    <button className="btn-secundario rodape" onClick={aoCancelar}>
-      Cancelar ligação
-    </button>
+    <div className="rodape rodape-ligando">
+      <BotaoVibracao servico={servico} ligada={vibracao} aoMudar={aoVibracao} />
+      <button className="btn-secundario" onClick={aoCancelar}>
+        Cancelar ligação
+      </button>
+    </div>
   );
 
   if (indice < perguntas.length) {
@@ -75,11 +92,13 @@ export function TelaLigando({ servico, local, respondidas, aoPreResposta, aoCanc
     return (
       <div className="tela tela-pre">
         <div className="faixa-chamando" style={{ background: info.tint }}>
-          <span className="ponto-pulsando" style={{ background: info.cor }} />
+          {reconectando ? (
+            <RefreshCw size={22} color={info.cor} />
+          ) : (
+            <span className="ponto-pulsando" style={{ background: info.cor }} />
+          )}
           <ServiceIcon servico={servico} size={32} cor={info.cor} />
-          <span>
-            Chamando {info.artigo} {info.nome} {info.numero}…
-          </span>
+          <span>{reconectando ? "Reconectando…" : `Chamando ${info.artigo} ${info.nome} ${info.numero}…`}</span>
         </div>
         <LibrasPanel key={libras ? `${libras.texto}-${libras.n}` : p.id} texto={libras?.texto ?? p.texto} />
         {retorno ? (
@@ -99,7 +118,7 @@ export function TelaLigando({ servico, local, respondidas, aoPreResposta, aoCanc
               aoEscolher={escolher}
               aoLibras={(o) => setLibras((a) => ({ texto: o.rotulo, n: (a?.n ?? 0) + 1 }))}
             />
-            <button className="btn-secundario" onClick={avancar}>
+            <button className="btn-secundario" onClick={() => avancar()}>
               <SkipForward size={22} />
               Pular
             </button>
@@ -120,7 +139,7 @@ export function TelaLigando({ servico, local, respondidas, aoPreResposta, aoCanc
           </div>
         </div>
         <h1 className="titulo centro">
-          Ligando para {info.artigo} {info.nome} {info.numero}
+          {reconectando ? "Reconectando…" : `Ligando para ${info.artigo} ${info.nome} ${info.numero}`}
         </h1>
       </div>
       <div className="card card-central">

@@ -131,5 +131,11 @@ No mock, a primeira pergunta do atendente é sempre uma que não está na pré-t
 
 ## Localização e VLibras
 
-- GPS com limite de 5 s; se falhar ou for negado, usa o endereço de demonstração (Av. Epitácio Pessoa, 1000, Tambaú). Endereço via Nominatim; mapa Leaflet + OpenStreetMap.
+- GPS com limite de 5 s. Se falhar ou for negado: no mock, usa o endereço de demonstração (Av. Epitácio Pessoa, 1000, Tambaú); em modo real, nunca propõe endereço falso e vai direto para "Não achamos sua localização", com o campo de endereço aberto e o mapa do Brasil (`lat`/`lon` vão como `null` se a pessoa só escrever). Endereço via Nominatim; mapa Leaflet + OpenStreetMap.
 - VLibras: widget oficial (`vlibras-plugin.js`) com a avatar Hosana, aberto automaticamente e posicionado sobre o `LibrasPanel` de cada tela. A tradução é disparada por um clique sintético no texto do painel. Os outros cliques do app são marcados para o widget ignorar, então os botões funcionam com um toque. Se o VLibras não carregar, o painel mostra só a mão e o texto.
+
+## Conexão e vibração
+
+- Se o WebSocket cair, o app reconecta ao mesmo `/ws/{id}` com espera crescente (1 s, 2 s, 4 s, 8 s, 16 s) e mostra "Reconectando…". O `/ligar` não é chamado de novo. "Ligação caiu" e "Tentar de novo" só aparecem com `sem_confirmacao` ou depois de 5 tentativas sem sucesso.
+- Uma `pergunta` que chega durante a pré-triagem leva direto para a conversa e nunca fica escondida atrás do "Resposta enviada".
+- Vibração: usa o `src/vibrar.js` da equipe (regras lá). O botão "Vibração" aparece no rodapé da tela "Ligando" e nos chips da conversa, começa desligado, não aparece na Polícia nem em aparelhos sem `navigator.vibrate` (iPhone). Vibra em estado novo (`atendeu`, `dados_repassados`, `socorro_confirmado`, `sem_confirmacao`), pergunta nova e toque numa resposta.
