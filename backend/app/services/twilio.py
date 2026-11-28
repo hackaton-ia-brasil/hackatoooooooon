@@ -6,6 +6,8 @@ esteja ela chamando ou em andamento.
 
 Sem TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN no .env, não desliga nada (devolve False).
 """
+from typing import Optional
+
 import httpx
 
 from app import config
@@ -18,7 +20,7 @@ def _cliente() -> httpx.AsyncClient:
     return httpx.AsyncClient(timeout=10)
 
 
-async def desligar(call_sid: str | None) -> bool:
+async def desligar(call_sid: Optional[str]) -> bool:
     """Encerra a ligação. True se a Twilio confirmou; False se não deu (ou sem chaves)."""
     if not call_sid or not config.TWILIO_ACCOUNT_SID or not config.TWILIO_AUTH_TOKEN:
         return False
