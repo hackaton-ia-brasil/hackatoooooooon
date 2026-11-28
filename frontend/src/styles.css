@@ -432,3 +432,9 @@ button:disabled { cursor: default; }
 }
 
 .btn-grande:disabled { opacity: .7; }
+
+#vlibras-access-wrapper { display: none !important; }
+
+#vlibras-app-root { visibility: hidden; }
+
+.vl-com-painel #vlibras-app-root { visibility: visible; }
