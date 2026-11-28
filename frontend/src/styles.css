@@ -577,3 +577,109 @@ a.btn-secundario { color: var(--text); text-decoration: none; }
 .campos-endereco { display: flex; flex-direction: column; gap: 10px; }
 
 .campo-icone { display: flex; align-items: center; gap: 10px; }
+
+.tela-chamada { gap: 12px; }
+
+.cabecalho-chamada {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.topo-chamada { position: absolute; top: 0; right: 0; }
+
+.avatar-servico {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.avatar-servico.grande {
+  width: 140px;
+  height: 140px;
+  animation: pulsar 1.8s ease-in-out infinite;
+}
+
+.linha-status { font-size: 18px; color: var(--text-2); font-weight: 700; min-height: 24px; }
+
+.cronometro { font-variant-numeric: tabular-nums; }
+
+.status-encerrada { color: var(--red); }
+
+.socorro-caminho {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.pontos i { font-style: normal; animation: ponto 1.2s infinite; opacity: .2; }
+.pontos i:nth-child(2) { animation-delay: .2s; }
+.pontos i:nth-child(3) { animation-delay: .4s; }
+
+@keyframes ponto {
+  0%, 100% { opacity: .2; }
+  40% { opacity: 1; }
+}
+
+.pergunta-chamada {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.contador-pre { text-align: center; font-size: 14px; color: var(--text-2); margin-top: 4px; }
+
+.repassado { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+.mini-icone {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.aguarde-chamada {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  color: var(--text-2);
+  text-align: center;
+  padding: 16px 0;
+}
+
+.pulsa { animation: pulsar-ponto 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-servico.grande, .pontos i, .pulsa { animation: none; opacity: 1; }
+}
+
+.btn-vibracao-redondo {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: #fff;
+  color: var(--text-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-vibracao-redondo.ligada { background: var(--text); border-color: var(--text); color: #fff; }

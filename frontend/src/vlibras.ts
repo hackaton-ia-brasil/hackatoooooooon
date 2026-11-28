@@ -137,9 +137,11 @@ export function ancorarWidget(el: HTMLElement) {
   }
   const obs = new ResizeObserver(posicionar);
   obs.observe(el);
+  const ciclo = window.setInterval(posicionar, 200);
   posicionar();
   return () => {
     obs.disconnect();
+    clearInterval(ciclo);
     if (painelAtivo === el) painelAtivo = null;
     requestAnimationFrame(posicionar);
   };
